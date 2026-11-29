@@ -1,0 +1,4903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Pulse Slide Puzzle - Themed Endless</title>
+<style>
+  :root {
+    --bg: #12121a;
+    --panel: #1d1d2a;
+    --grid: #2e2e42;
+    --text: #f3f0ff;
+    --wall: #55556b;
+    --player: #f8fbff;
+    --coin: #ffd166;
+    --spike: #ff4d2e;
+    --exit: #6ee7b7;
+    --tether: rgba(34, 211, 238, 0.38);
+    /* Single shared pulse clock for every pulsing piece */
+    --pulse-duration: 1.4s;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #202033, var(--bg));
+    color: var(--text);
+    font-family: system-ui, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app {
+    width: min(100vw, 520px);
+    min-height: 100vh;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  h1 {
+    font-size: 1.25rem;
+    margin: 0;
+    letter-spacing: 0.04em;
+  }
+
+  .stats {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    text-align: right;
+  }
+
+  .top-stats {
+    display: grid;
+    gap: 2px;
+  }
+
+  .level-name {
+    text-align: center;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.035));
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 18px;
+    padding: 10px 12px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    box-shadow: 0 0 28px rgba(255,255,255,0.035);
+  }
+
+  .region-name {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.72;
+  }
+
+  .region-popup {
+    position: fixed;
+    left: 50%;
+    top: 18px;
+    z-index: 20;
+    width: min(calc(100vw - 32px), 430px);
+    padding: 16px;
+    border-radius: 20px;
+    background: rgba(12,12,18,0.92);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: var(--text);
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35), 0 0 30px var(--player);
+    transform: translate(-50%, -140%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 260ms ease, opacity 260ms ease;
+  }
+
+  .region-popup.show {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+
+  .region-popup strong {
+    display: block;
+    margin: 5px 0 2px;
+    font-size: 1.15rem;
+  }
+
+  .region-popup span {
+    font-size: 0.88rem;
+    opacity: 0.82;
+  }
+
+  .stats-panel {
+    background: rgba(0,0,0,0.20);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .stats-toggle {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    border-radius: 16px;
+  }
+
+  .stats-grid {
+    display: none;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 0 12px 12px;
+  }
+
+  .stats-panel.open .stats-grid {
+    display: grid;
+  }
+
+  .stat-card {
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 0.85rem;
+  }
+
+  .stat-card strong {
+    display: block;
+    font-size: 1.2rem;
+    margin-top: 2px;
+  }
+
+  .new-run-card {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .new-run-button {
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .board-wrap {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 22px;
+    padding: 10px;
+    touch-action: none;
+    user-select: none;
+  }
+
+  #board {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    gap: 4px;
+    position: relative;
+  }
+
+  .cell {
+    position: relative;
+    background: var(--grid);
+    border-radius: 11px;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .tether-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+    overflow: visible;
+  }
+
+  .energy-tether {
+    stroke: var(--tether);
+    stroke-width: 0.055;
+    stroke-linecap: round;
+    stroke-dasharray: 0.16 0.13;
+    filter: none;
+    animation: tetherFlow 0.85s linear infinite;
+  }
+
+  .cell.wall { background: var(--wall); }
+
+  .piece {
+    position: absolute;
+    inset: 18%;
+    display: grid;
+    place-items: center;
+    animation: pulse var(--pulse-duration) infinite ease-in-out;
+    z-index: 3;
+  }
+
+  .player {
+    background: var(--player);
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 0 20px var(--player), 0 0 9px rgba(255,255,255,0.8);
+  }
+
+  #board.player-sliding .cell .player,
+  #board.player-entering-door .cell .player {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .slide-player-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 50%;
+    background: var(--player);
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 0 22px var(--player), 0 0 11px rgba(255,255,255,0.85);
+    z-index: 30;
+    pointer-events: none;
+    will-change: transform, opacity, filter;
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+
+  /* Soft glow pulse via opacity only — never fights the movement transform */
+  .slide-player-overlay::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    box-shadow: 0 0 16px var(--player);
+    opacity: 0.55;
+    animation: slidePlayerGlow 900ms ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes slidePlayerGlow {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.85; }
+  }
+
+  .player.player-spawn {
+    animation: playerSpawnIn 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards, pulse var(--pulse-duration) infinite ease-in-out 580ms;
+  }
+
+  .player.player-spawn::before,
+  .player.player-spawn::after {
+    content: "";
+    position: absolute;
+    inset: -70%;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  .player.player-spawn::before {
+    border: 2px solid var(--player);
+    box-shadow: 0 0 22px var(--player), inset 0 0 16px var(--player);
+    animation: playerSpawnRing 620ms ease-out forwards;
+  }
+
+  .player.player-spawn::after {
+    background: radial-gradient(circle, rgba(255,255,255,0.55), transparent 62%);
+    animation: playerSpawnGlow 560ms ease-out forwards;
+  }
+
+  .board-wrap.player-spawn-glow {
+    animation: playerBoardSpawnGlow 620ms ease-out;
+  }
+
+  .player.player-dematerialize {
+    animation: playerDematerialize 680ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  }
+
+  .player.player-dematerialize::before,
+  .player.player-dematerialize::after {
+    content: "";
+    position: absolute;
+    inset: -80%;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  .player.player-dematerialize::before {
+    border: 2px solid var(--spike);
+    box-shadow: 0 0 24px var(--spike), inset 0 0 18px var(--spike);
+    animation: playerDeathRing 680ms ease-out forwards;
+  }
+
+  .player.player-dematerialize::after {
+    background: radial-gradient(circle, rgba(255,255,255,0.62), var(--spike) 34%, transparent 68%);
+    mix-blend-mode: screen;
+    animation: playerDeathGlow 620ms ease-out forwards;
+  }
+
+
+  .player-death-screen-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 92;
+    pointer-events: none;
+    background: var(--player);
+    opacity: 0;
+    animation: playerDeathScreenFlash 360ms ease-out forwards;
+  }
+
+  @keyframes playerDeathScreenFlash {
+    0% { opacity: 0; }
+    18% { opacity: 0.34; }
+    100% { opacity: 0; }
+  }
+
+  .board-wrap.player-death-glow {
+    animation: playerBoardDeathGlow 520ms ease-out;
+  }
+
+  .player-death-burst {
+    position: absolute;
+    width: min(12%, 54px);
+    aspect-ratio: 1 / 1;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 14;
+  }
+
+  .player-death-burst span {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14%;
+    height: 14%;
+    border-radius: 999px;
+    background: var(--player);
+    box-shadow: 0 0 10px var(--player), 0 0 18px var(--spike);
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 0;
+    animation: playerDeathParticle 380ms ease-out forwards;
+  }
+
+  .player-death-burst span:nth-child(1) { --dx: -1.30; --dy: -1.05; animation-delay: 0ms; }
+  .player-death-burst span:nth-child(2) { --dx:  1.18; --dy: -1.10; animation-delay: 25ms; }
+  .player-death-burst span:nth-child(3) { --dx: -1.48; --dy:  0.08; animation-delay: 50ms; }
+  .player-death-burst span:nth-child(4) { --dx:  1.42; --dy:  0.02; animation-delay: 75ms; }
+  .player-death-burst span:nth-child(5) { --dx: -0.82; --dy:  1.08; animation-delay: 100ms; }
+  .player-death-burst span:nth-child(6) { --dx:  0.86; --dy:  1.15; animation-delay: 125ms; }
+  .player-death-burst span:nth-child(7) { --dx:  0.00; --dy: -1.55; animation-delay: 150ms; }
+  .player-death-burst span:nth-child(8) { --dx:  0.10; --dy:  1.55; animation-delay: 175ms; }
+  .player-death-burst span:nth-child(9) { --dx: -1.08; --dy: -0.48; animation-delay: 200ms; }
+  .player-death-burst span:nth-child(10) { --dx:  1.08; --dy: -0.46; animation-delay: 225ms; }
+
+  .coin {
+    inset: 25%;
+    background: var(--coin);
+    border-radius: 50%;
+    box-shadow: 0 0 14px var(--coin);
+    /* inherits var(--pulse-duration) from .piece */
+  }
+
+  .coin-screen-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    background: var(--coin);
+    opacity: 0;
+    animation: coinScreenFlash 140ms ease-out forwards;
+  }
+
+  .board-wrap.coin-glow {
+    animation: coinBoardGlow 180ms ease-out;
+  }
+
+  .coin-burst {
+    position: absolute;
+    width: min(9.5%, 42px);
+    aspect-ratio: 1 / 1;
+    border-radius: 999px;
+    background: var(--coin);
+    box-shadow: 0 0 18px var(--coin), 0 0 34px var(--coin);
+    pointer-events: none;
+    z-index: 12;
+    transform: translate(-50%, -50%) scale(0.65);
+    animation: coinBurstPop 200ms ease-out forwards;
+  }
+
+  .coin-burst::after {
+    content: "";
+    position: absolute;
+    inset: -45%;
+    border-radius: inherit;
+    border: 2px solid var(--coin);
+    opacity: 0.85;
+    animation: coinRingPop 220ms ease-out forwards;
+  }
+
+  @keyframes playerSpawnIn {
+    0% { transform: scale(0.15); opacity: 0; filter: blur(5px); }
+    45% { transform: scale(1.12); opacity: 1; filter: blur(0); }
+    72% { transform: scale(0.96); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes playerSpawnRing {
+    0% { transform: scale(0.2); opacity: 0.95; }
+    100% { transform: scale(1.85); opacity: 0; }
+  }
+
+  @keyframes playerSpawnGlow {
+    0% { transform: scale(0.35); opacity: 0.9; }
+    100% { transform: scale(1.8); opacity: 0; }
+  }
+
+  @keyframes playerBoardSpawnGlow {
+    0% { box-shadow: 0 0 0 rgba(0,0,0,0), inset 0 0 0 rgba(0,0,0,0); }
+    42% { box-shadow: 0 0 26px var(--player), inset 0 0 18px rgba(255,255,255,0.38); }
+    100% { box-shadow: 0 0 0 rgba(0,0,0,0), inset 0 0 0 rgba(0,0,0,0); }
+  }
+
+  @keyframes playerDematerialize {
+    0% { transform: scale(1) rotate(0deg); opacity: 1; filter: blur(0); }
+    22% { transform: scale(1.18) rotate(4deg); opacity: 1; filter: blur(0); }
+    100% { transform: scale(0.12) rotate(22deg); opacity: 0; filter: blur(8px); }
+  }
+
+  @keyframes playerDeathRing {
+    0% { transform: scale(0.35); opacity: 0.95; }
+    100% { transform: scale(2.2); opacity: 0; }
+  }
+
+  @keyframes playerDeathGlow {
+    0% { transform: scale(0.35); opacity: 0.95; }
+    100% { transform: scale(1.85); opacity: 0; }
+  }
+
+  @keyframes playerBoardDeathGlow {
+    0% { box-shadow: 0 0 0 rgba(0,0,0,0), inset 0 0 0 rgba(0,0,0,0); }
+    38% { box-shadow: 0 0 34px var(--spike), inset 0 0 26px rgba(255,77,46,0.42); }
+    100% { box-shadow: 0 0 0 rgba(0,0,0,0), inset 0 0 0 rgba(0,0,0,0); }
+  }
+
+  @keyframes playerDeathParticle {
+    0% { transform: translate(-50%, -50%) scale(0.45); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(calc(-50% + (var(--dx) * 28px)), calc(-50% + (var(--dy) * 28px))) scale(0.08); opacity: 0; }
+  }
+
+  @keyframes coinScreenFlash {
+    0% { opacity: 0.14; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes coinBoardGlow {
+    0% { box-shadow: 0 0 0 rgba(0,0,0,0), 0 0 0 var(--coin); }
+    45% { box-shadow: 0 0 28px var(--coin), inset 0 0 22px var(--coin); }
+    100% { box-shadow: 0 0 0 rgba(0,0,0,0), inset 0 0 0 rgba(0,0,0,0); }
+  }
+
+  @keyframes coinBurstPop {
+    0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0.95; }
+    70% { transform: translate(-50%, -50%) scale(1.75); opacity: 0.72; }
+    100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+  }
+
+  @keyframes coinRingPop {
+    0% { transform: scale(0.25); opacity: 0.9; }
+    100% { transform: scale(1.7); opacity: 0; }
+  }
+
+  .spike {
+    inset: 20% 18%;
+    background: var(--spike);
+    clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+    box-shadow: 0 0 14px var(--spike);
+    /* inherits var(--pulse-duration) from .piece */
+  }
+
+  .exit {
+    inset: 18%;
+    background: var(--coin);
+    border-radius: 25%;
+    box-shadow: 0 0 18px var(--coin);
+    /* inherits var(--pulse-duration) from .piece */
+  }
+
+  .exit.locked {
+    background: rgba(12, 14, 18, 0.92);
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+    animation: none;
+    opacity: 0.82;
+  }
+
+  .exit.active {
+    /* same shared pulse clock */
+  }
+
+  .anchor {
+    inset: 22%;
+    background: #8ec8ff;
+    border-radius: 20%;
+    box-shadow: 0 0 12px #8ec8ff, inset 0 0 8px rgba(255,255,255,0.35);
+  }
+
+  .fragile {
+    inset: 10%;
+    background: rgba(200, 170, 120, 0.85);
+    border-radius: 8px;
+    border: 2px dashed rgba(255, 220, 160, 0.7);
+    box-shadow: 0 0 10px rgba(255, 200, 120, 0.35);
+  }
+
+  .fragile-shatter {
+    position: absolute;
+    width: min(12%, 48px);
+    aspect-ratio: 1;
+    pointer-events: none;
+    z-index: 14;
+    transform: translate(-50%, -50%);
+  }
+
+  .fragile-shatter span {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 28%;
+    height: 28%;
+    border-radius: 3px;
+    background: rgba(230, 190, 130, 0.95);
+    box-shadow: 0 0 8px rgba(255, 200, 120, 0.6);
+    animation: fragileShard 320ms ease-out forwards;
+  }
+
+  .fragile-shatter span:nth-child(1) { --sx: -1.2; --sy: -1.0; --rot: -40deg; }
+  .fragile-shatter span:nth-child(2) { --sx:  1.15; --sy: -0.9; --rot: 35deg; }
+  .fragile-shatter span:nth-child(3) { --sx: -1.05; --sy:  0.95; --rot: 25deg; }
+  .fragile-shatter span:nth-child(4) { --sx:  1.1; --sy:  1.05; --rot: -30deg; }
+  .fragile-shatter span:nth-child(5) { --sx:  0.1; --sy: -1.35; --rot: 10deg; }
+  .fragile-shatter span:nth-child(6) { --sx: -0.15; --sy:  1.3; --rot: -15deg; }
+
+  @keyframes fragileShard {
+    0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    100% {
+      transform: translate(calc(-50% + var(--sx) * 22px), calc(-50% + var(--sy) * 22px)) scale(0.25) rotate(var(--rot));
+      opacity: 0;
+    }
+  }
+
+  .redirect {
+    inset: 12%;
+    background: rgba(30, 60, 90, 0.55);
+    border-radius: 10px;
+    border: 1px solid rgba(125, 211, 252, 0.55);
+    box-shadow: 0 0 14px rgba(125, 211, 252, 0.35);
+    clip-path: none;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    animation: none; /* arrows handle motion; don't double-pulse the pad */
+  }
+
+  .redirect-arrows {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    pointer-events: none;
+  }
+
+  .redirect-arrows span {
+    display: block;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    opacity: 0.95;
+    filter: drop-shadow(0 0 4px #7dd3fc);
+  }
+
+  /* Default: push right — chevrons point right */
+  .redirect-arrows span {
+    border-width: 5px 0 5px 8px;
+    border-color: transparent transparent transparent #7dd3fc;
+  }
+
+  .redirect.right .redirect-arrows,
+  .redirect:not(.left):not(.up):not(.down) .redirect-arrows {
+    flex-direction: row;
+    animation: redirectScrollX 0.85s linear infinite;
+  }
+
+  .redirect.left .redirect-arrows {
+    flex-direction: row;
+    animation: redirectScrollXReverse 0.85s linear infinite;
+  }
+
+  .redirect.left .redirect-arrows span {
+    border-width: 5px 8px 5px 0;
+    border-color: transparent #7dd3fc transparent transparent;
+  }
+
+  .redirect.up .redirect-arrows {
+    flex-direction: column;
+    animation: redirectScrollYReverse 0.85s linear infinite;
+  }
+
+  .redirect.up .redirect-arrows span {
+    border-width: 0 5px 8px 5px;
+    border-color: transparent transparent #7dd3fc transparent;
+  }
+
+  .redirect.down .redirect-arrows {
+    flex-direction: column;
+    animation: redirectScrollY 0.85s linear infinite;
+  }
+
+  .redirect.down .redirect-arrows span {
+    border-width: 8px 5px 0 5px;
+    border-color: #7dd3fc transparent transparent transparent;
+  }
+
+  @keyframes redirectScrollX {
+    0% { transform: translateX(-30%); opacity: 0.55; }
+    40% { opacity: 1; }
+    100% { transform: translateX(30%); opacity: 0.55; }
+  }
+
+  @keyframes redirectScrollXReverse {
+    0% { transform: translateX(30%); opacity: 0.55; }
+    40% { opacity: 1; }
+    100% { transform: translateX(-30%); opacity: 0.55; }
+  }
+
+  @keyframes redirectScrollY {
+    0% { transform: translateY(-30%); opacity: 0.55; }
+    40% { opacity: 1; }
+    100% { transform: translateY(30%); opacity: 0.55; }
+  }
+
+  @keyframes redirectScrollYReverse {
+    0% { transform: translateY(30%); opacity: 0.55; }
+    40% { opacity: 1; }
+    100% { transform: translateY(-30%); opacity: 0.55; }
+  }
+
+  .new-mech { inset: 8%; display:grid; place-items:center; border:1px solid; border-radius:15%; font-size:clamp(10px,3vw,24px); font-weight:bold; }
+  .solid-mech { background:color-mix(in srgb,currentColor 35%,transparent); }
+  .force-mech { background:repeating-linear-gradient(0deg,transparent 0 4px,#f472b688 5px 7px); box-shadow:inset 0 0 12px currentColor; }
+  .portal {
+    inset: 20%;
+    background: conic-gradient(from 90deg, #c084fc, #67e8f9, #c084fc);
+    border-radius: 50%;
+    box-shadow: 0 0 16px #c084fc;
+  }
+
+  .portal.pair-b {
+    background: conic-gradient(from 90deg, #67e8f9, #c084fc, #67e8f9);
+  }
+
+  .oneway {
+    inset: 0;
+    --gate-direction: to top;
+    background: linear-gradient(var(--gate-direction), transparent 0%, rgba(34,197,94,0.12) 25%, rgba(34,197,94,0.65) 80%, #22c55e 88%, #22c55e 100%);
+    clip-path: none;
+    animation: none;
+    opacity: 1;
+    pointer-events: none;
+  }
+
+  .oneway.right { --gate-direction: to right; }
+  .oneway.left { --gate-direction: to left; }
+  .oneway.down { --gate-direction: to bottom; }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(0.9); opacity: 0.75; }
+    50% { transform: scale(1.05); opacity: 1; }
+  }
+
+  @keyframes tetherFlow {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -0.58; }
+  }
+
+
+  .seed-panel {
+    display: grid;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.08);
+    font-size: 0.82rem;
+  }
+
+  .seed-current {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .seed-load {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seed-load label {
+    grid-column: 1 / -1;
+    font-size: 0.74rem;
+    opacity: 0.78;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .seed-load input {
+    min-width: 0;
+    border: 0;
+    border-radius: 12px;
+    padding: 11px 12px;
+    background: rgba(255,255,255,0.07);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+  }
+
+  .seed-input-panel {
+    margin-top: 0;
+  }
+
+  .seed-button-panel {
+    margin-top: 0;
+  }
+
+  .seed-load-input-only {
+    grid-template-columns: 1fr;
+  }
+
+  .seed-load-button-wide {
+    width: 100%;
+    padding: 11px 12px;
+  }
+
+  .seed-panel code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--coin);
+    overflow-wrap: anywhere;
+  }
+
+  .seed-copy {
+    padding: 9px 11px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .help-panel {
+    background: rgba(0,0,0,0.20);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .help-toggle {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    border-radius: 16px;
+  }
+
+  .help-content {
+    display: none;
+    padding: 0 14px 14px;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    opacity: 0.95;
+  }
+
+  .help-panel.open .help-content { display: block; }
+
+  .help-icons {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .help-icons span {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 7px 8px;
+  }
+
+  .board-wrap.wall-shake {
+    animation: wallShake 140ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  @keyframes wallShake {
+    0% { transform: translate3d(0, 0, 0); }
+    25% { transform: translate3d(-2px, 0, 0); }
+    50% { transform: translate3d(2px, 0, 0); }
+    75% { transform: translate3d(-1px, 0, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+
+
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-wrap.wall-shake,
+    .board-wrap.coin-glow,
+    .board-wrap.player-spawn-glow,
+    .coin-screen-flash,
+    .coin-burst,
+    .coin-burst::after,
+    .player.player-spawn,
+    .player.player-spawn::before,
+    .player.player-spawn::after { animation: none; }
+  }
+
+  .energy-tether.exit-ready {
+    stroke: var(--coin);
+    stroke-width: 0.06;
+    filter: drop-shadow(0 0 0.06px var(--coin));
+  }
+
+
+  .level-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    background: var(--exit);
+    opacity: 0;
+    transition: opacity 480ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .level-transition.show {
+    opacity: 1;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto;
+  }
+
+  .reset-button {
+    min-width: 150px;
+  }
+
+  button {
+    border: 0;
+    border-radius: 16px;
+    background: var(--panel);
+    color: var(--text);
+    padding: 14px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+  }
+
+  button:active { transform: scale(0.96); }
+  .empty { visibility: hidden; }
+
+  .message {
+    min-height: 42px;
+    padding: 12px;
+    background: rgba(0,0,0,0.22);
+    border-radius: 16px;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    font-size: 0.85rem;
+    opacity: 0.9;
+  }
+
+  .skip-button {
+    border: 1px solid rgba(255,92,122,0.55);
+    background: rgba(255,92,122,0.13);
+    color: var(--text);
+    border-radius: 16px;
+    padding: 13px 14px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    box-shadow: 0 0 18px rgba(255,92,122,0.08);
+  }
+
+  .skip-button:active {
+    transform: scale(0.98);
+  }
+
+  .legend span {
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 8px;
+  }
+
+
+  .cell.spike-cell {
+    overflow: visible;
+  }
+
+  .spike-emitter {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .spike-particle {
+    position: absolute;
+    width: 9%;
+    height: 9%;
+    left: 50%;
+    top: 45%;
+    border-radius: 999px;
+    background: var(--spike);
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 0 8px var(--spike), 0 0 14px var(--spike);
+    /* One-shot only — JS removes the node when the animation ends */
+    animation: spikeEmber 420ms ease-out forwards;
+    transform: translate(-50%, -50%) scale(0.25);
+  }
+
+  @keyframes spikeEmber {
+    0% { transform: translate(-50%, -50%) scale(0.25); opacity: 0; }
+    18% { opacity: 0.95; }
+    100% { transform: translate(calc(-50% + (var(--dx) * 18px)), calc(-50% + (var(--dy) * 18px))) scale(0.06); opacity: 0; }
+  }
+
+  .heckler-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 54;
+    background: rgba(4, 4, 10, 0.72);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 280ms ease;
+  }
+
+  .heckler-backdrop.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .heckler-box {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 55;
+    max-width: min(320px, calc(100vw - 28px));
+    padding: 16px 18px 14px;
+    border-radius: 18px 18px 6px 18px;
+    background: rgba(18, 14, 22, 0.96);
+    border: 1px solid rgba(255, 120, 140, 0.45);
+    box-shadow: 0 16px 48px rgba(0,0,0,0.5), 0 0 28px rgba(255, 80, 110, 0.18);
+    color: var(--text);
+    font-size: 1.05rem;
+    line-height: 1.45;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 280ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1), max-width 200ms ease, font-size 200ms ease;
+  }
+
+  .heckler-box.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  /* Explaining / informing: larger centered modal speech */
+  .heckler-box.modal {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    max-width: min(440px, calc(100vw - 36px));
+    padding: 22px 24px 18px;
+    font-size: 1.22rem;
+    line-height: 1.5;
+    font-weight: 700;
+    border-radius: 22px;
+    border-color: rgba(255, 140, 160, 0.55);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.55), 0 0 40px rgba(255, 90, 120, 0.22);
+    transform: translate(-50%, -46%) scale(0.96);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .heckler-box.modal.show {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .heckler-box.modal::after {
+    display: none;
+  }
+
+  .heckler-box::after {
+    content: "";
+    position: absolute;
+    top: 16px;
+    right: -7px;
+    width: 12px;
+    height: 12px;
+    background: rgba(18, 14, 22, 0.96);
+    border-right: 1px solid rgba(255, 120, 140, 0.45);
+    border-top: 1px solid rgba(255, 120, 140, 0.45);
+    transform: rotate(45deg);
+  }
+
+  .heckler-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ff7a8a;
+    margin-bottom: 8px;
+    opacity: 0.95;
+  }
+
+  .heckler-box.modal .heckler-label {
+    font-size: 0.8rem;
+    margin-bottom: 12px;
+  }
+
+  .heckler-text {
+    display: block;
+    white-space: normal;
+    min-height: 1.2em;
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  .heckler-text.scrolling {
+    animation: hecklerReveal 420ms ease forwards;
+  }
+
+  .heckler-hint {
+    display: none;
+    margin-top: 14px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 200, 210, 0.75);
+    text-align: center;
+  }
+
+  .heckler-box.modal .heckler-hint {
+    display: block;
+  }
+
+  @keyframes hecklerReveal {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 899px) {
+    .heckler-box {
+      top: 10px;
+      right: 10px;
+      max-width: min(300px, calc(100vw - 20px));
+      font-size: 0.98rem;
+      padding: 14px 16px;
+    }
+
+    .heckler-box.modal {
+      font-size: 1.12rem;
+      padding: 20px 18px 16px;
+      max-width: min(400px, calc(100vw - 28px));
+    }
+  }
+
+  .skip-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(5px);
+  }
+
+  .skip-modal-backdrop.show {
+    display: flex;
+  }
+
+  .skip-modal {
+    width: min(100%, 420px);
+    border-radius: 24px;
+    padding: 18px;
+    text-align: center;
+    background: rgba(18, 18, 26, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.45), 0 0 24px rgba(255, 92, 122, 0.16);
+  }
+
+  .skip-modal h2 {
+    margin: 0 0 8px;
+    font-size: 1.1rem;
+  }
+
+  .skip-modal p {
+    margin: 8px 0;
+    line-height: 1.35;
+    opacity: 0.9;
+  }
+
+  .skip-level-title {
+    display: block;
+    margin: 10px 0;
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: var(--coin);
+  }
+
+  .skip-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .skip-keep-button {
+    background: rgba(255,255,255,0.10);
+  }
+
+  .skip-confirm-button {
+    border: 1px solid rgba(255,92,122,0.62);
+    background: rgba(255,92,122,0.18);
+  }
+
+
+  .audio-panel {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.08);
+    font-size: 0.84rem;
+  }
+
+  .audio-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+  }
+
+  .audio-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 38px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .audio-row input[type="range"] {
+    width: 100%;
+    accent-color: var(--coin);
+  }
+
+  .mute-button {
+    padding: 8px 10px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .audio-hint {
+    font-size: 0.74rem;
+    opacity: 0.72;
+    line-height: 1.3;
+  }
+
+
+  .cell:has(> .danger-pulse) { overflow:visible; }
+  .danger-pulse { overflow:visible; }
+  .danger-pulse::after { content:""; position:absolute; inset:0; border:2px solid #ff3030; border-radius:50%; pointer-events:none; animation:dangerRing 1.15s ease-out infinite; }
+  @keyframes dangerRing { 0% {transform:scale(.75);opacity:.95;box-shadow:0 0 8px #ff3030;} 100% {transform:scale(1.85);opacity:0;box-shadow:0 0 15px #ff3030;} }
+  .patrol-enemy { z-index:12; background:#451019; }
+  .rainbow-object { background-color:rgba(255,255,255,.12); }
+
+  .rainbow-gate { inset: 9%; border: 2px solid var(--gate-color); border-radius: 5px; overflow:hidden; animation:none; background:transparent; display:flex; }
+  .rainbow-gate span { width:50%; height:100%; background:repeating-linear-gradient(90deg,var(--gate-color) 0 3px,transparent 3px 7px); transition:transform 220ms ease; }
+  .rainbow-gate.gate-open span:first-child {transform:translateX(-85%);}
+  .rainbow-gate.gate-open span:last-child {transform:translateX(85%);}
+  .spike-danger-ring {inset:18%; background:transparent; animation:none; clip-path:none; pointer-events:none;}
+  .portal-trail {position:absolute; pointer-events:none; z-index:7; border-radius:999px; transform-origin:0 50%; animation:portalTrailFade 650ms linear forwards;}
+  @keyframes portalTrailFade {from{opacity:.85}to{opacity:0}}
+
+  /* Glowing round energy orb, without a rotating ring. */
+  .player, .slide-player-overlay {
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 35%, #ffffff 0 18%, #b8faff 30%, #22d3ee 57%, #087baf 82%);
+    border: 1px solid #a5f3fc;
+    box-shadow: 0 0 9px #22d3ee, inset 0 0 5px #b8faff;
+  }
+  .player { inset: 23%; animation: none; }
+  .coin { inset: 30%; }
+
+</style>
+
+
+<style id="compact-layout-patch">
+@media (max-width: 899px) {
+  html, body {
+    height: 100vh;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .app {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    min-height: 0 !important;
+    padding: 8px 8px 58px !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+  }
+
+  header h1 { font-size: 1rem !important; }
+
+  .level-name {
+    padding: 6px 10px !important;
+    font-size: 0.9rem !important;
+  }
+
+  .message {
+    min-height: 34px !important;
+    padding: 8px !important;
+    font-size: 0.82rem !important;
+    line-height: 1.2 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stats-panel,
+  .seed-panel,
+  .audio-panel,
+  .help-panel {
+    display: none !important;
+  }
+
+  .board-wrap {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: grid;
+    place-items: center;
+  }
+
+  #board {
+    width: min(100%, calc(100vh - 205px)) !important;
+    height: auto !important;
+    max-height: 100% !important;
+  }
+
+  .compact-menu-btn {
+    position: fixed;
+    right: 8px;
+    bottom: 8px;
+    z-index: 999;
+    width: 102px;
+    padding: 10px 8px !important;
+    border-radius: 12px;
+    font-size: 0.9rem !important;
+  }
+
+  .compact-drawer {
+    display: none;
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 56px;
+    max-height: 55vh;
+    overflow: auto;
+    z-index: 998;
+    background: #1d1d2a;
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: 0 18px 60px rgba(0,0,0,0.5);
+  }
+
+  .compact-drawer.open { display: block; }
+
+  .compact-drawer .stats-panel,
+  .compact-drawer .seed-panel,
+  .compact-drawer .audio-panel,
+  .compact-drawer .help-panel {
+    display: block !important;
+    margin-bottom: 8px;
+  }
+
+  .controls,
+  .app > .skip-button {
+    display: none !important;
+  }
+
+  .bottom-game-controls {
+    position: fixed;
+    left: 8px;
+    right: 118px;
+    bottom: 8px;
+    z-index: 999;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .bottom-game-controls button {
+    padding: 10px 8px !important;
+    border-radius: 12px !important;
+    font-size: 0.9rem !important;
+    min-width: 0 !important;
+    width: 100%;
+    white-space: nowrap;
+  }
+
+  .bottom-game-controls .skip-button {
+    margin: 0 !important;
+  }
+}
+
+@media (min-width: 900px) {
+  html, body {
+    min-height: 100vh;
+    overflow: auto;
+  }
+
+  .app {
+    width: min(100vw, 520px) !important;
+    min-height: 100vh !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    overflow: visible !important;
+  }
+
+  .compact-menu-btn,
+  .compact-drawer,
+  .bottom-game-controls {
+    display: none !important;
+  }
+
+  .stats-panel,
+  .seed-panel,
+  .audio-panel,
+  .help-panel {
+    display: block !important;
+  }
+
+  .controls {
+    display: flex !important;
+  }
+
+  .app > .skip-button {
+    display: block !important;
+  }
+
+  .message {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}
+</style>
+
+<style id="boosted-audio-label-patch">
+.audio-panel-header::after {
+  content: "Boosted";
+  font-size: 0.72rem;
+  opacity: 0.7;
+  margin-left: 8px;
+  color: var(--coin);
+}
+</style>
+
+
+<style id="keyboard-focus-patch">
+.keyboard-focus-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.55);
+  border: 1px solid rgba(255,255,255,0.16);
+  color: var(--text);
+  font-size: 0.72rem;
+  opacity: 0.78;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.board-wrap.keyboard-active {
+  box-shadow: 0 0 24px var(--coin), inset 0 0 14px rgba(255,255,255,0.14);
+  border-color: var(--coin);
+}
+
+.board-wrap.keyboard-active .keyboard-focus-hint {
+  opacity: 0;
+}
+
+@media (max-width: 899px) {
+  .keyboard-focus-hint {
+    display: none;
+  }
+}
+</style>
+
+<style>
+#message { display: none !important; }
+#board.test-board { gap: 2px; }
+#board.test-board .cell { border-radius: 4px; }
+@media (max-width: 899px) { #board { width: min(100%, calc(100vh - 155px)) !important; } }
+</style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Pulse Slide</h1>
+      <div class="stats top-stats">
+        <div>Completed: <strong id="completedDisplay">0</strong></div>
+        <div>Coins: <strong id="coins">0</strong>/<span id="totalCoins">0</span></div>
+        <div>Moves: <strong id="moves">0</strong></div>
+      </div>
+    </header>
+
+    <section class="level-name">
+      <span id="levelNameDisplay">Basic Name</span>
+      <span class="region-name" id="regionNameDisplay">Ancient Ruins</span>
+    </section>
+
+    <div class="region-popup" id="regionPopup">
+      <div>NEW REGION DISCOVERED</div>
+      <strong id="regionPopupTitle">Ancient Ruins</strong>
+      <span id="regionPopupText">The path shifts into a new color.</span>
+    </div>
+
+    <section class="stats-panel" id="statsPanel">
+      <button class="stats-toggle" id="statsToggle" type="button">
+        <span>Stats</span><span id="statsArrow">▾</span>
+      </button>
+      <div class="stats-grid">
+        <div class="stat-card">Levels completed<strong id="statCompleted">0</strong></div>
+        <div class="stat-card">Deaths<strong id="statDeaths">0</strong></div>
+        <div class="stat-card">Successes<strong id="statSuccesses">0</strong></div>
+        <div class="stat-card">Total moves<strong id="statMoves">0</strong></div>
+        <div class="stat-card">Coins collected<strong id="statCoins">0</strong></div>
+        <div class="stat-card">Restarts used<strong id="statRestarts">0</strong></div>
+        <div class="stat-card">Emergency skips<strong id="statSkips">0</strong></div>
+        <div class="stat-card new-run-card">New run<button class="new-run-button" id="newRunButton" type="button">Start Over</button></div>
+      </div>
+    </section>
+
+    <section class="board-wrap" id="swipeArea">
+      <div id="board"></div>
+    </section>
+
+    <div class="message" id="message">Swipe anywhere on the board. You slide until you hit a wall. Collect all coins, avoid spikes, then reach the coin-lit exit.</div>
+
+    <div class="controls">
+      <button class="reset-button" onclick="resetLevel()" type="button">↻ Reset</button>
+    </div>
+
+    <button class="skip-button" onclick="requestSkip()" type="button">Emergency Skip</button>
+
+    <section class="seed-panel">
+      <div class="seed-current">
+        <div>Seed: <code id="seedDisplay">----</code></div>
+        <button class="seed-copy" id="copySeedButton" type="button">Copy</button>
+      </div>
+      <div class="seed-load">
+        <label for="seedInput">Load Seed</label>
+        <input id="seedInput" type="text" inputmode="text" autocomplete="off" placeholder="Paste seed here" />
+        <button class="seed-copy" id="loadSeedButton" type="button">Load</button>
+      </div>
+    </section>
+
+
+    <section class="audio-panel" id="audioPanel">
+      <div class="audio-panel-header">
+        <span>Audio</span>
+        <button class="mute-button" id="muteButton" type="button">Mute</button>
+      </div>
+      <label class="audio-row" for="sfxVolume">
+        <span>SFX</span>
+        <input id="sfxVolume" type="range" min="0" max="100" value="80" />
+        <span id="sfxVolumeText">80%</span>
+      </label>
+      <label class="audio-row" for="musicVolume">
+        <span>Music</span>
+        <input id="musicVolume" type="range" min="0" max="100" value="65" />
+        <span id="musicVolumeText">65%</span>
+      </label>
+      <div class="audio-hint" id="musicStatus">Music starts after your first click/swipe/key press.</div>
+    </section>
+
+    <section class="help-panel" id="helpPanel">
+      <button class="help-toggle" id="helpToggle" type="button">
+        <span>❔ Help</span><span id="helpArrow">▾</span>
+      </button>
+      <div class="help-content">
+        <div class="help-icons">
+          <span>🟣 You</span>
+          <span>🟡 Coin</span>
+          <span>🔺 Spike</span>
+          <span>🟩 Exit</span>
+          <span>⬜ Anchor</span>
+          <span>🟫 Fragile</span>
+          <span>➤ Redirect</span>
+          <span>◉ Portal</span>
+        </div>
+        <div>Swipe to slide until stopped.</div>
+        <div>Collect all coins, then the exit.</div>
+        <div>New devices unlock as you complete rooms.</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="level-transition" id="levelTransition"></div>
+
+  <div class="heckler-backdrop" id="hecklerBackdrop"></div>
+  <div class="heckler-box" id="hecklerBox" aria-live="polite" role="dialog">
+    <span class="heckler-label">Gallery Critic</span>
+    <span class="heckler-text" id="hecklerText"></span>
+    <span class="heckler-hint" id="hecklerHint">Tap to continue</span>
+  </div>
+
+  <div class="skip-modal-backdrop" id="skipModal" role="dialog" aria-modal="true" aria-labelledby="skipModalTitle">
+    <div class="skip-modal">
+      <h2 id="skipModalTitle">⚠️ Emergency Skip?</h2>
+      <p id="skipModalText">Are you sure you want to give up on this perfectly solvable level?</p>
+      <strong class="skip-level-title" id="skipModalLevelName">Basic Name</strong>
+      <p>We checked. It is solvable.</p>
+      <div class="skip-modal-actions">
+        <button class="skip-keep-button" id="skipCancelButton" type="button">Actually, I Got This</button>
+        <button class="skip-confirm-button" id="skipConfirmButton" type="button">Accept Defeat</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const board = document.getElementById("board");
+  const coinsEl = document.getElementById("coins");
+  const totalCoinsEl = document.getElementById("totalCoins");
+  const movesEl = document.getElementById("moves");
+  const levelNameDisplayEl = document.getElementById("levelNameDisplay");
+  const completedDisplayEl = document.getElementById("completedDisplay");
+  const regionNameDisplayEl = document.getElementById("regionNameDisplay");
+  const regionPopupEl = document.getElementById("regionPopup");
+  const regionPopupTitleEl = document.getElementById("regionPopupTitle");
+  const regionPopupTextEl = document.getElementById("regionPopupText");
+  const statCompletedEl = document.getElementById("statCompleted");
+  const statDeathsEl = document.getElementById("statDeaths");
+  const statSuccessesEl = document.getElementById("statSuccesses");
+  const statMovesEl = document.getElementById("statMoves");
+  const statCoinsEl = document.getElementById("statCoins");
+  const statRestartsEl = document.getElementById("statRestarts");
+  const statSkipsEl = document.getElementById("statSkips");
+  const statsPanel = document.getElementById("statsPanel");
+  const statsToggle = document.getElementById("statsToggle");
+  const statsArrow = document.getElementById("statsArrow");
+  const messageEl = document.getElementById("message");
+  const swipeArea = document.getElementById("swipeArea");
+  const levelTransitionEl = document.getElementById("levelTransition");
+  const seedDisplayEl = document.getElementById("seedDisplay");
+  const copySeedButton = document.getElementById("copySeedButton");
+  const seedInputEl = document.getElementById("seedInput");
+  const loadSeedButton = document.getElementById("loadSeedButton");
+  const helpPanel = document.getElementById("helpPanel");
+  const helpToggle = document.getElementById("helpToggle");
+  const helpArrow = document.getElementById("helpArrow");
+  const skipModal = document.getElementById("skipModal");
+  const skipModalText = document.getElementById("skipModalText");
+  const skipModalLevelName = document.getElementById("skipModalLevelName");
+  const skipCancelButton = document.getElementById("skipCancelButton");
+  const skipConfirmButton = document.getElementById("skipConfirmButton");
+  const newRunButton = document.getElementById("newRunButton");
+  const sfxVolumeEl = document.getElementById("sfxVolume");
+  const sfxVolumeTextEl = document.getElementById("sfxVolumeText");
+  const musicVolumeEl = document.getElementById("musicVolume");
+  const musicVolumeTextEl = document.getElementById("musicVolumeText");
+  const muteButton = document.getElementById("muteButton");
+  const musicStatusEl = document.getElementById("musicStatus");
+  const hecklerBox = document.getElementById("hecklerBox");
+  const hecklerText = document.getElementById("hecklerText");
+
+  // Built-in SFX system. Uses Web Audio so the game stays a single HTML file.
+  let audioCtx = null;
+  let audioEnabled = true;
+
+  const defaultAudioSettings = {
+    sfxVolume: 0.80,
+    musicVolume: 0.65,
+    muted: false
+  };
+  let audioSettings = loadAudioSettings();
+
+  function loadAudioSettings() {
+    try {
+      return { ...defaultAudioSettings, ...JSON.parse(localStorage.getItem("pulseSlideAudioSettings") || "{}") };
+    } catch {
+      return { ...defaultAudioSettings };
+    }
+  }
+
+  function saveAudioSettings() {
+    localStorage.setItem("pulseSlideAudioSettings", JSON.stringify(audioSettings));
+  }
+
+  function updateAudioUI() {
+    sfxVolumeEl.value = Math.round(audioSettings.sfxVolume * 100);
+    musicVolumeEl.value = Math.round(audioSettings.musicVolume * 100);
+    sfxVolumeTextEl.textContent = `${Math.round(audioSettings.sfxVolume * 100)}%`;
+    musicVolumeTextEl.textContent = `${Math.round(audioSettings.musicVolume * 100)}%`;
+    muteButton.textContent = audioSettings.muted ? "Unmute" : "Mute";
+  }
+
+  function getSfxVolume(multiplier = 1) {
+    if (audioSettings.muted) return 0;
+    // Boosted range: 50% now equals the old 100%, and 100% is 2x louder.
+    return Math.max(0, Math.min(1, audioSettings.sfxVolume)) * 2 * multiplier;
+  }
+
+  function getMusicVolume() {
+    if (audioSettings.muted) return 0;
+    // Boosted range: 50% now equals the old 100%, and 100% is 2x louder.
+    return Math.max(0, Math.min(1, audioSettings.musicVolume)) * 2;
+  }
+
+  function getAudioCtx() {
+    if (!audioEnabled) return null;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    } catch {
+      audioEnabled = false;
+      return null;
+    }
+  }
+
+  async function ensureAudioRunning() {
+    const ctx = getAudioCtx();
+    if (!ctx) return null;
+    if (ctx.state === "suspended") {
+      try { await ctx.resume(); } catch {}
+    }
+    return ctx;
+  }
+
+  function currentCssColor(name, fallback) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  }
+
+  function playTone({ freq = 440, duration = 0.12, type = "sine", volume = 0.06, startGain = 1, endGain = 0.001, detune = 0, delay = 0, slideTo = null }) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+    osc.detune.setValueAtTime(detune, now);
+    const finalVolume = getSfxVolume(volume);
+    if (finalVolume <= 0) return;
+    gain.gain.setValueAtTime(Math.max(0.0001, finalVolume * startGain), now);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, finalVolume * endGain), now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
+  }
+
+  function playNoise({ duration = 0.16, volume = 0.045, delay = 0, filterFreq = 1000, type = "bandpass" } = {}) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    filter.type = type;
+    filter.frequency.setValueAtTime(filterFreq, now);
+    const finalVolume = getSfxVolume(volume);
+    if (finalVolume <= 0) return;
+    gain.gain.setValueAtTime(finalVolume, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(now);
+  }
+
+  function playSfx(name) {
+    switch (name) {
+      case "spawn":
+        playTone({ freq: 280, slideTo: 760, duration: 0.22, type: "sine", volume: 0.055 });
+        playTone({ freq: 560, slideTo: 980, duration: 0.18, type: "triangle", volume: 0.032, delay: 0.04 });
+        break;
+      case "death":
+        playTone({ freq: 620, slideTo: 95, duration: 0.42, type: "sawtooth", volume: 0.055 });
+        playNoise({ duration: 0.30, volume: 0.035, filterFreq: 420, type: "lowpass" });
+        break;
+      case "slide":
+        playTone({ freq: 190, slideTo: 260, duration: 0.11, type: "triangle", volume: 0.028 });
+        break;
+      case "coin":
+        playTone({ freq: 720, slideTo: 1120, duration: 0.10, type: "sine", volume: 0.05 });
+        playTone({ freq: 1160, slideTo: 1480, duration: 0.12, type: "sine", volume: 0.035, delay: 0.045 });
+        break;
+      case "doorIgnite":
+        playTone({ freq: 240, slideTo: 680, duration: 0.32, type: "triangle", volume: 0.05 });
+        playTone({ freq: 480, slideTo: 920, duration: 0.28, type: "sine", volume: 0.035, delay: 0.07 });
+        break;
+      case "enterDoor":
+        playTone({ freq: 520, slideTo: 980, duration: 0.22, type: "sine", volume: 0.05 });
+        playTone({ freq: 780, slideTo: 1320, duration: 0.28, type: "triangle", volume: 0.035, delay: 0.05 });
+        break;
+      case "flashFade":
+        playNoise({ duration: 0.22, volume: 0.035, filterFreq: 1800, type: "highpass" });
+        playTone({ freq: 900, slideTo: 420, duration: 0.20, type: "sine", volume: 0.025 });
+        break;
+      case "reset":
+        playTone({ freq: 340, slideTo: 180, duration: 0.13, type: "square", volume: 0.035 });
+        playTone({ freq: 220, slideTo: 520, duration: 0.16, type: "triangle", volume: 0.028, delay: 0.08 });
+        break;
+      case "button":
+        playTone({ freq: 360, slideTo: 430, duration: 0.055, type: "triangle", volume: 0.025 });
+        break;
+      case "shatter":
+        playNoise({ duration: 0.16, volume: 0.04, filterFreq: 1400, type: "bandpass" });
+        playTone({ freq: 280, slideTo: 90, duration: 0.14, type: "square", volume: 0.03 });
+        playTone({ freq: 520, slideTo: 180, duration: 0.12, type: "triangle", volume: 0.022, delay: 0.03 });
+        break;
+    }
+  }
+
+  ["pointerdown", "keydown", "touchstart"].forEach(eventName => {
+    window.addEventListener(eventName, () => getAudioCtx(), { once: true, passive: true });
+  });
+
+  // Procedural soundtrack system. No audio files are loaded; each region is built from Web Audio layers.
+  // This version uses short scheduled notes, arpeggios, bass movement, and light percussion
+  // so it feels more like a game soundtrack and less like a constant drone.
+  const PROCEDURAL_MUSIC_PROFILES = [
+    {
+      name: "Ancient Ruins", root: 55, bpm: 92,
+      chords: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]],
+      melody: [7, 10, 12, 10, 7, 5, 3, 5, 7, 5, 3, 0, 2, 3, 5, 7],
+      arp: [0, 2, 1, 2, 0, 1, 2, 1],
+      leadWave: "triangle", bassWave: "triangle", padWave: "sine", percussion: "stone", filter: 1200
+    },
+    {
+      name: "Crystal Caverns", root: 65.41, bpm: 104,
+      chords: [[0, 4, 7], [2, 7, 11], [-3, 2, 7], [-5, 0, 4]],
+      melody: [12, 11, 9, 7, 9, 11, 14, 16, 14, 11, 9, 7, 4, 7, 9, 11],
+      arp: [0, 1, 2, 1, 2, 1, 0, 1],
+      leadWave: "sine", bassWave: "triangle", padWave: "triangle", percussion: "glass", filter: 2600
+    },
+    {
+      name: "Frozen Depths", root: 49, bpm: 78,
+      chords: [[0, 3, 7], [-5, -1, 2], [-4, 0, 3], [-7, -3, 0]],
+      melody: [12, 10, 7, 5, 3, 5, 7, 10, 12, 10, 8, 7, 5, 3, 2, 0],
+      arp: [0, 1, 2, 1, 0, 1, 2, 1],
+      leadWave: "sine", bassWave: "sine", padWave: "sine", percussion: "ice", filter: 1000
+    },
+    {
+      name: "Verdant Hollow", root: 73.42, bpm: 98,
+      chords: [[0, 4, 7], [-5, -1, 2], [-3, 0, 4], [-7, -3, 0]],
+      melody: [7, 9, 11, 12, 11, 9, 7, 4, 5, 7, 9, 7, 5, 4, 2, 0],
+      arp: [0, 1, 2, 1, 0, 2, 1, 2],
+      leadWave: "triangle", bassWave: "triangle", padWave: "sine", percussion: "wood", filter: 1500
+    },
+    {
+      name: "Ember Passages", root: 41.2, bpm: 112,
+      chords: [[0, 3, 7], [-2, 2, 5], [-5, -1, 2], [-4, 0, 3]],
+      melody: [0, 3, 7, 8, 7, 3, 0, -2, 0, 3, 5, 7, 8, 11, 8, 7],
+      arp: [0, 0, 2, 1, 0, 2, 1, 2],
+      leadWave: "sawtooth", bassWave: "sawtooth", padWave: "triangle", percussion: "ember", filter: 900
+    },
+    {
+      name: "Twilight Archives", root: 58.27, bpm: 86,
+      chords: [[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-2, 2, 5]],
+      melody: [12, 11, 7, 5, 7, 10, 11, 14, 12, 10, 7, 5, 3, 5, 7, 10],
+      arp: [0, 1, 2, 1, 2, 1, 0, 1],
+      leadWave: "sine", bassWave: "triangle", padWave: "sine", percussion: "clock", filter: 1700
+    }
+  ];
+
+  let musicUnlocked = false;
+  let activeMusic = null;
+  let activeMusicIndex = -1;
+
+  function safeSetGain(gainNode, value, time, ramp = 0.25) {
+    if (!gainNode) return;
+    gainNode.gain.cancelScheduledValues(time);
+    gainNode.gain.setTargetAtTime(Math.max(0.0001, value), time, ramp);
+  }
+
+  function semitoneToFreq(root, semi) {
+    return root * Math.pow(2, semi / 12);
+  }
+
+  function createNoiseBurst(ctx, destination, t, duration, volume, type = "bandpass", frequency = 600, q = 1.2) {
+    const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * duration)), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const decay = 1 - (i / data.length);
+      data[i] = (Math.random() * 2 - 1) * decay;
+    }
+    const src = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    src.buffer = buffer;
+    filter.type = type;
+    filter.frequency.setValueAtTime(frequency, t);
+    filter.Q.setValueAtTime(q, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume), t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(destination);
+    src.start(t);
+    src.stop(t + duration + 0.05);
+    return src;
+  }
+
+  function scheduleSynthNote(ctx, destination, options) {
+    const {
+      time, freq, duration = 0.35, volume = 0.08, wave = "sine",
+      attack = 0.015, release = 0.18, filterFreq = 1600, q = 0.8,
+      detune = 0, pan = 0
+    } = options;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    const stereo = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, time);
+    osc.detune.setValueAtTime(detune, time);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(filterFreq, time);
+    filter.Q.setValueAtTime(q, time);
+
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume), time + attack);
+    gain.gain.setTargetAtTime(0.0001, time + Math.max(attack, duration - release), release);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    if (stereo) {
+      stereo.pan.setValueAtTime(pan, time);
+      gain.connect(stereo);
+      stereo.connect(destination);
+    } else {
+      gain.connect(destination);
+    }
+
+    osc.start(time);
+    osc.stop(time + duration + release + 0.08);
+    return osc;
+  }
+
+  function createProceduralMusic(themeIndex) {
+    const ctx = getAudioCtx();
+    if (!ctx) return null;
+
+    const profile = PROCEDURAL_MUSIC_PROFILES[themeIndex % PROCEDURAL_MUSIC_PROFILES.length];
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    const padBus = ctx.createGain();
+    const arpBus = ctx.createGain();
+    const leadBus = ctx.createGain();
+    const bassBus = ctx.createGain();
+    const drumBus = ctx.createGain();
+    const masterFilter = ctx.createBiquadFilter();
+
+    master.gain.setValueAtTime(0.0001, now);
+    padBus.gain.setValueAtTime(0.35, now);
+    arpBus.gain.setValueAtTime(0.75, now);
+    leadBus.gain.setValueAtTime(0.60, now);
+    bassBus.gain.setValueAtTime(0.65, now);
+    drumBus.gain.setValueAtTime(0.45, now);
+
+    masterFilter.type = "lowpass";
+    masterFilter.frequency.setValueAtTime(profile.filter, now);
+    masterFilter.Q.setValueAtTime(0.6, now);
+
+    padBus.connect(masterFilter);
+    arpBus.connect(masterFilter);
+    leadBus.connect(masterFilter);
+    bassBus.connect(masterFilter);
+    drumBus.connect(masterFilter);
+    masterFilter.connect(master);
+    master.connect(ctx.destination);
+
+    const beat = 60 / profile.bpm;
+    let step = 0;
+    let nextNoteTime = now + 0.05;
+    const scheduledNodes = new Set();
+
+    function remember(node) {
+      if (!node) return;
+      scheduledNodes.add(node);
+      setTimeout(() => scheduledNodes.delete(node), 6000);
+    }
+
+    function currentChord(stepIndex) {
+      return profile.chords[Math.floor(stepIndex / 16) % profile.chords.length];
+    }
+
+    function scheduleStep(t, stepIndex) {
+      if (!activeMusic || activeMusic.master !== master) return;
+      const chord = currentChord(stepIndex);
+      const beatInBar = stepIndex % 16;
+      const chordRoot = chord[0];
+
+      if (beatInBar % 4 === 0) {
+        remember(scheduleSynthNote(ctx, bassBus, {
+          time: t,
+          freq: semitoneToFreq(profile.root, chordRoot - 24),
+          duration: beat * 1.55,
+          volume: profile.percussion === "ember" ? 0.13 : 0.10,
+          wave: profile.bassWave,
+          attack: 0.02,
+          release: 0.22,
+          filterFreq: profile.percussion === "ember" ? 520 : 420,
+          q: 0.9
+        }));
+      }
+
+      if (beatInBar === 0 || beatInBar === 8) {
+        chord.forEach((semi, i) => {
+          remember(scheduleSynthNote(ctx, padBus, {
+            time: t + i * 0.025,
+            freq: semitoneToFreq(profile.root, semi),
+            duration: beat * 7.2,
+            volume: 0.045,
+            wave: profile.padWave,
+            attack: 0.45,
+            release: 1.3,
+            filterFreq: profile.filter * 0.75,
+            q: 0.45,
+            detune: (i - 1) * 4
+          }));
+        });
+      }
+
+      if (beatInBar % 2 === 0) {
+        const arpDegree = profile.arp[Math.floor(stepIndex / 2) % profile.arp.length];
+        const semi = chord[arpDegree % chord.length] + 12;
+        remember(scheduleSynthNote(ctx, arpBus, {
+          time: t,
+          freq: semitoneToFreq(profile.root, semi),
+          duration: beat * 0.85,
+          volume: profile.percussion === "glass" ? 0.105 : 0.085,
+          wave: profile.leadWave,
+          attack: 0.008,
+          release: 0.16,
+          filterFreq: profile.percussion === "glass" ? 3600 : 1900,
+          q: profile.percussion === "glass" ? 1.6 : 0.75,
+          pan: ((stepIndex % 8) - 3.5) / 7
+        }));
+      }
+
+      if ((Math.floor(stepIndex / 16) % 2 === 1) && beatInBar % 4 === 0) {
+        const melodyIndex = Math.floor(stepIndex / 4) % profile.melody.length;
+        const semi = profile.melody[melodyIndex] + 12;
+        remember(scheduleSynthNote(ctx, leadBus, {
+          time: t + beat * 0.05,
+          freq: semitoneToFreq(profile.root, semi),
+          duration: beat * 2.6,
+          volume: 0.10,
+          wave: profile.leadWave,
+          attack: 0.02,
+          release: 0.45,
+          filterFreq: profile.percussion === "ice" ? 1200 : profile.percussion === "glass" ? 4200 : 2400,
+          q: 0.9,
+          pan: 0.12
+        }));
+      }
+
+      if (beatInBar % 4 === 0) {
+        const type = profile.percussion === "ember" ? "lowpass" : "bandpass";
+        const freq = profile.percussion === "ember" ? 180 : profile.percussion === "stone" ? 280 : profile.percussion === "wood" ? 520 : 900;
+        remember(createNoiseBurst(ctx, drumBus, t, 0.13, profile.percussion === "ember" ? 0.12 : 0.055, type, freq, 1.2));
+      }
+      if ((profile.percussion === "glass" || profile.percussion === "clock") && beatInBar % 4 === 2) {
+        remember(scheduleSynthNote(ctx, drumBus, {
+          time: t,
+          freq: semitoneToFreq(profile.root, 24 + (beatInBar % 8)),
+          duration: 0.18,
+          volume: 0.055,
+          wave: "sine",
+          attack: 0.003,
+          release: 0.18,
+          filterFreq: 5000,
+          q: 2.2,
+          pan: beatInBar === 2 ? -0.18 : 0.18
+        }));
+      }
+    }
+
+    function scheduler() {
+      if (!activeMusic || activeMusic.master !== master || !audioCtx) return;
+      while (nextNoteTime < ctx.currentTime + 0.75) {
+        scheduleStep(nextNoteTime, step);
+        nextNoteTime += beat / 2;
+        step++;
+      }
+    }
+
+    const timer = setInterval(scheduler, 90);
+    scheduler();
+
+    function schedulePulse() { scheduler(); }
+
+    function scheduleBell() {
+      if (!activeMusic || activeMusic.master !== master) return;
+      const t = ctx.currentTime + 0.03;
+      const chord = currentChord(step);
+      const semi = chord[randInt(0, chord.length - 1)] + 24;
+      remember(scheduleSynthNote(ctx, leadBus, {
+        time: t,
+        freq: semitoneToFreq(profile.root, semi),
+        duration: 1.6,
+        volume: 0.07,
+        wave: "sine",
+        attack: 0.01,
+        release: 0.75,
+        filterFreq: 4200,
+        q: 1.8,
+        pan: Math.random() < 0.5 ? -0.25 : 0.25
+      }));
+    }
+
+    return { master, timer, scheduledNodes, scheduleBell, schedulePulse, themeIndex };
+  }
+
+  function fadeProceduralMusic(music, to, duration = 1.2, onDone = null) {
+    if (!music || !music.master || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    music.master.gain.cancelScheduledValues(now);
+    music.master.gain.setValueAtTime(Math.max(0.0001, music.master.gain.value), now);
+    music.master.gain.linearRampToValueAtTime(Math.max(0.0001, to), now + duration);
+    if (onDone) setTimeout(onDone, Math.max(0, duration * 1000 + 60));
+  }
+
+  function stopProceduralMusic(music) {
+    if (!music) return;
+    if (music.timer) clearInterval(music.timer);
+    if (music.scheduledNodes) {
+      music.scheduledNodes.forEach(node => {
+        try { node.stop(); } catch {}
+        try { node.disconnect(); } catch {}
+      });
+      music.scheduledNodes.clear();
+    }
+    try { music.master.disconnect(); } catch {}
+  }
+
+  function updateMusicVolume() {
+    if (activeMusic && activeMusic.master && audioCtx) {
+      safeSetGain(activeMusic.master, getMusicVolume(), audioCtx.currentTime, 0.18);
+    }
+  }
+
+  function startRegionMusic(themeIndex = getThemeIndex(), force = false) {
+    if (!musicUnlocked) return;
+    const normalizedThemeIndex = themeIndex % PROCEDURAL_MUSIC_PROFILES.length;
+    if (!force && activeMusic && activeMusicIndex === normalizedThemeIndex) {
+      updateMusicVolume();
+      return;
+    }
+
+    const previousMusic = activeMusic;
+    const nextMusic = createProceduralMusic(normalizedThemeIndex);
+    if (!nextMusic) return;
+
+    activeMusic = nextMusic;
+    activeMusicIndex = normalizedThemeIndex;
+    musicStatusEl.textContent = `Music: ${THEMES[normalizedThemeIndex].name} (generated soundtrack)`;
+    fadeProceduralMusic(nextMusic, getMusicVolume(), 1.0);
+
+    if (previousMusic) {
+      fadeProceduralMusic(previousMusic, 0.0001, 0.65, () => stopProceduralMusic(previousMusic));
+    }
+  }
+
+  async function unlockMusic() {
+    if (musicUnlocked) return;
+    musicUnlocked = true;
+    const ctx = await ensureAudioRunning();
+    if (!ctx || ctx.state !== "running") {
+      musicStatusEl.textContent = "Music: tap/click once more to start.";
+      musicUnlocked = false;
+      return;
+    }
+    startRegionMusic(getThemeIndex(), true);
+    setTimeout(() => {
+      if (activeMusic && activeMusic.scheduleBell) activeMusic.scheduleBell();
+    }, 140);
+  }
+
+  ["pointerdown", "keydown", "touchstart", "mousedown"].forEach(eventName => {
+    window.addEventListener(eventName, unlockMusic, { once: true, passive: true });
+  });
+  musicStatusEl.addEventListener("click", unlockMusic);
+
+  sfxVolumeEl.addEventListener("input", () => {
+    audioSettings.sfxVolume = Number(sfxVolumeEl.value) / 100;
+    saveAudioSettings();
+    updateAudioUI();
+  });
+
+  musicVolumeEl.addEventListener("input", () => {
+    audioSettings.musicVolume = Number(musicVolumeEl.value) / 100;
+    saveAudioSettings();
+    updateAudioUI();
+    if (!musicUnlocked) unlockMusic();
+    updateMusicVolume();
+  });
+
+  muteButton.addEventListener("click", () => {
+    audioSettings.muted = !audioSettings.muted;
+    saveAudioSettings();
+    updateAudioUI();
+    if (!audioSettings.muted && !musicUnlocked) unlockMusic();
+    updateMusicVolume();
+  });
+
+  updateAudioUI();
+
+
+  const ROOM_SIZE_WEIGHTS = [
+    { size: 8, weight: 58 },
+    { size: 10, weight: 26 },
+    { size: 12, weight: 12 },
+    { size: 14, weight: 4 }
+  ];
+
+  const ROOM_PROFILES = {
+    8:  { label: "Small",  minCoins: 2, maxCoins: 4, minSpikes: 2, maxSpikes: 4, wallDensityMin: 0.12, wallDensityMax: 0.22, minSolutionMoves: 5,  maxSolutionMoves: 28 },
+    10: { label: "Wide",   minCoins: 3, maxCoins: 5, minSpikes: 3, maxSpikes: 5, wallDensityMin: 0.15, wallDensityMax: 0.25, minSolutionMoves: 7,  maxSolutionMoves: 38 },
+    12: { label: "Deep",   minCoins: 4, maxCoins: 6, minSpikes: 4, maxSpikes: 7, wallDensityMin: 0.17, wallDensityMax: 0.28, minSolutionMoves: 9,  maxSolutionMoves: 50 },
+    14: { label: "Grand",  minCoins: 5, maxCoins: 8, minSpikes: 5, maxSpikes: 9, wallDensityMin: 0.19, wallDensityMax: 0.31, minSolutionMoves: 11, maxSolutionMoves: 64 }
+  };
+
+  // Archetypes control structure — not just object counts
+  const ARCHETYPES = [
+    { id: "standard",   label: "Chamber",     weight: 25, wallMul: 1,   spikeMul: 1,   coinMul: 1,   openBias: 0 },
+    { id: "labyrinth",  label: "Labyrinth",   weight: 12, wallMul: 1.45, spikeMul: 0.7, coinMul: 1,   openBias: -1 },
+    { id: "open",       label: "Open",        weight: 10, wallMul: 0.45, spikeMul: 0.8, coinMul: 1,   openBias: 1 },
+    { id: "minefield",  label: "Minefield",   weight: 8,  wallMul: 0.7, spikeMul: 1.7, coinMul: 0.9, openBias: 0 },
+    { id: "precision",  label: "Precision",   weight: 8,  wallMul: 1.1, spikeMul: 0.9, coinMul: 0.75, openBias: 0 },
+    { id: "corridor",   label: "Corridor",    weight: 7,  wallMul: 1.25, spikeMul: 0.8, coinMul: 1,   openBias: -0.5 },
+    { id: "treasure",   label: "Treasure",    weight: 3,  wallMul: 0.65, spikeMul: 0.35, coinMul: 1.6, openBias: 0.5 },
+    { id: "sanctuary",  label: "Sanctuary",   weight: 3,  wallMul: 0.55, spikeMul: 0,   coinMul: 1.1, openBias: 0.5 },
+    { id: "mechanism",  label: "Mechanism",   weight: 5,  wallMul: 0.9, spikeMul: 0.6, coinMul: 0.9, openBias: 0 },
+    { id: "trial",      label: "Trial",       weight: 2.5, wallMul: 1.2, spikeMul: 1.1, coinMul: 1.15, openBias: 0 }
+  ];
+
+  // Mechanics unlock by completed rooms (deterministic progression)
+  // `intro` is short status text; `heckle` is the mean speech-box explanation
+  const MECHANIC_UNLOCKS = [
+    {
+      id: "anchor",
+      at: 4,
+      intro: "Anchor pads stop your slide on contact.",
+      heckle: "New toy: Anchors. Touch one and you stop dead. No, you can't slide through it. Yes, that was the entire lesson."
+    },
+    {
+      id: "fragile",
+      at: 8,
+      intro: "Fragile walls shatter only after sliding at least one tile into them.",
+      heckle: "Fragile walls just arrived. They block you once, then break. Congratulations — you can now demolish the scenery on purpose."
+    },
+    {
+      id: "redirect",
+      at: 14,
+      intro: "Redirectors force a new slide direction.",
+      heckle: "Redirectors. Land on one and it yanks your slide another way. Try not to look surprised when the floor outthinks you."
+    },
+    {
+      id: "portal",
+      at: 20,
+      intro: "Linked portals teleport you mid-slide.",
+      heckle: "Portals. Pair of glowing doors. Slide into one, pop out the other, same direction. Instant travel for people who still get lost."
+    },
+    {
+      id: "oneway",
+      at: 26,
+      intro: "Green gates block entry from one side and allow the other three.",
+      heckle: "One-way gates. The solid green edge marks the only blocked approach. Enter from any of the other three sides."
+    },
+    ...[ ["rebound",30,"Rebound tiles reverse your slide."],["rotation",34,"Rotation tiles turn your slide."],["switch",38,"Switches toggle force fields."],["block",42,"Slam into blocks to push them one tile."],["keys",46,"Collect keys in rainbow order."],["alternate",50,"Phase walls alternate after each move."],["hazard",54,"Patrol hazards move after each slide."] ].map(([id,at,intro])=>({id,at,intro,heckle:intro}))
+  ];
+
+  // Region mechanic bias (index matches THEMES)
+  const REGION_MECHANIC_BIAS = [
+    ["fragile", "anchor"],          // Ancient Ruins
+    ["portal", "redirect"],         // Crystal Caverns
+    ["anchor", "oneway"],           // Frozen Depths
+    ["fragile", "oneway"],          // Verdant Hollow
+    ["redirect", "fragile"],        // Ember Passages
+    ["oneway", "portal", "redirect"] // Twilight Archives
+  ];
+
+  let currentRoomSize = 8;
+  const MAX_GENERATION_TRIES = 900;
+  const DIRS = [
+    { dx: 1, dy: 0, name: "R" },
+    { dx: -1, dy: 0, name: "L" },
+    { dx: 0, dy: 1, name: "D" },
+    { dx: 0, dy: -1, name: "U" }
+  ];
+  const DIR_BY_NAME = Object.fromEntries(DIRS.map(d => [d.name, d]));
+  const REDIRECT_TILE = { ">": "R", "<": "L", "^": "U", "v": "D" };
+  const ONEWAY_BLOCKED = { "r": "L", "l": "R", "u": "D", "d": "U" }; // block entry from the solid green edge only
+
+  let levelNumber = 1;
+  let currentLevelName = "Basic Name";
+  let currentArchetype = "standard";
+  let grid = [];
+  let originalGrid = [];
+  let player = { x: 1, y: 1 };
+  let startPlayer = { x: 1, y: 1 };
+  let coins = 0;
+  let totalCoins = 0;
+  let moves = 0;
+  let gameOver = false;
+  let shouldPlayPlayerSpawn = false;
+  let shouldPlayPlayerDeath = false;
+  let deathResetTimer = null;
+  let isSliding = false;
+  let solution = [];
+  let activeThemeIndex = -1;
+  let currentSeed = "";
+  let activeRng = null;
+  let recentArchetypes = [];
+  let discoveredMechanics = {};
+  try {
+    discoveredMechanics = JSON.parse(localStorage.getItem("pulseSlideDiscoveredMechanics") || "{}") || {};
+  } catch {
+    discoveredMechanics = {};
+  }
+  let lastIntroducedMechanic = null;
+  const REGION_SPAN = 28;
+  const FIXED_PLAYER_COLOR = "#f8fbff";
+  const HAZARD_SPIKES = ["#ff3b30", "#ff4d2e", "#ff6a00", "#e83b23", "#ff7a1a"];
+
+  const THEMES = [
+    {
+      name: "Ancient Ruins",
+      intro: "The stone halls wake beneath your feet.",
+      colors: { bg: "#14120f", panel: "#252019", grid: "#3a3429", wall: "#706854", player: "#d6b86a", coin: "#ffd166", spike: "#d95b5b", exit: "#8ee6a8" },
+      adjectives: ["Ancient", "Forgotten", "Crumbling", "Shattered", "Dusty", "Buried", "Hollow", "Gilded"],
+      nouns: ["Hall", "Vault", "Archive", "Passage", "Corridor", "Sanctum", "Gallery", "Causeway"],
+      concepts: ["Echoes", "Dust", "Kings", "Secrets", "Stone", "Relics", "Silence", "Lanterns"],
+      shame: ["The old stones judged your retreat.", "The ruins will remember that skip.", "A dusty coin just sighed."]
+    },
+    {
+      name: "Crystal Caverns",
+      intro: "The walls glow with strange color.",
+      colors: { bg: "#10131f", panel: "#1a2133", grid: "#25304a", wall: "#52658a", player: "#9b7cff", coin: "#fbbf24", spike: "#ff5c9a", exit: "#9dffb0" },
+      adjectives: ["Crystal", "Violet", "Glowing", "Prismatic", "Echoing", "Luminous", "Hidden", "Glassbound"],
+      nouns: ["Cavern", "Grotto", "Chamber", "Reach", "Tunnel", "Hollow", "Crossing", "Vault"],
+      concepts: ["Light", "Prisms", "Echoes", "Shards", "Glow", "Mirrors", "Color", "Songs"],
+      shame: ["The crystals reflected your cowardice beautifully.", "A shard blinked in disappointment.", "Even the cave glow dimmed a little."]
+    },
+    {
+      name: "Frozen Depths",
+      intro: "Cold light settles across the board.",
+      colors: { bg: "#0e1720", panel: "#172637", grid: "#21364a", wall: "#64839c", player: "#a9e7ff", coin: "#ffb454", spike: "#ff6f91", exit: "#87f7d4" },
+      adjectives: ["Frozen", "Frostbound", "Glacial", "Silent", "Pale", "Snowlit", "Bitter", "Icy"],
+      nouns: ["Depths", "Hollow", "Path", "Chamber", "Reach", "Passage", "Shelf", "Vault"],
+      concepts: ["Winter", "Snow", "Ice", "Storms", "Frost", "Stillness", "Cold", "Moonlight"],
+      shame: ["The cold was apparently too much.", "A snowflake showed more backbone.", "The ice kept a record of that one."]
+    },
+    {
+      name: "Verdant Hollow",
+      intro: "Roots and green light overtake the maze.",
+      colors: { bg: "#0f1912", panel: "#18271b", grid: "#223927", wall: "#58714b", player: "#7ee787", coin: "#d9f99d", spike: "#ff6b6b", exit: "#5fffd2" },
+      adjectives: ["Verdant", "Whispering", "Thornbound", "Blooming", "Mossy", "Rooted", "Hidden", "Wild"],
+      nouns: ["Grove", "Hollow", "Trail", "Crossing", "Garden", "Thicket", "Canopy", "Path"],
+      concepts: ["Roots", "Leaves", "Vines", "Petals", "Thorns", "Rain", "Moss", "Branches"],
+      shame: ["The trees whisper of your failure.", "A vine politely looked away.", "The moss expected more from you."]
+    },
+    {
+      name: "Ember Passages",
+      intro: "Heat rolls through the corridors.",
+      colors: { bg: "#1c0f0b", panel: "#2c1710", grid: "#3d2117", wall: "#7c4a2f", player: "#ff9f1c", coin: "#ffe066", spike: "#ff4d4d", exit: "#7dffb2" },
+      adjectives: ["Ember", "Scorched", "Burning", "Ashen", "Molten", "Smoldering", "Red", "Charred"],
+      nouns: ["Passage", "Furnace", "Chamber", "Bridge", "Hall", "Forge", "Crossing", "Vault"],
+      concepts: ["Ash", "Flame", "Cinders", "Smoke", "Heat", "Coals", "Sparks", "Fire"],
+      shame: ["The embers laughed. Rude, but fair.", "You fled before the heat got interesting.", "A spark had more commitment."]
+    },
+    {
+      name: "Twilight Archives",
+      intro: "The air turns quiet and violet.",
+      colors: { bg: "#11101d", panel: "#1d1830", grid: "#2c2547", wall: "#5d4f86", player: "#c084fc", coin: "#f0abfc", spike: "#fb7185", exit: "#86efac" },
+      adjectives: ["Twilight", "Moonlit", "Velvet", "Secret", "Silent", "Violet", "Veiled", "Starlit"],
+      nouns: ["Archive", "Library", "Hall", "Aisle", "Vault", "Study", "Corridor", "Gallery"],
+      concepts: ["Ink", "Stars", "Pages", "Dreams", "Moonlight", "Whispers", "Scrolls", "Memory"],
+      shame: ["The archivists are disappointed.", "A book closed itself in shame.", "This will be filed under 'retreat'."]
+    }
+  ];
+
+
+  const SHAME_COMMON = [
+    "The dungeon expected better.",
+    "That was certainly a choice.",
+    "The exit was literally right there.",
+    "Perhaps puzzles aren't your thing.",
+    "The walls are judging you.",
+    "The floor is disappointed.",
+    "A brave retreat... probably.",
+    "The level remains unconquered.",
+    "Better luck elsewhere.",
+    "The maze survives another day.",
+    "Your ancestors sighed.",
+    "The spikes were cheering.",
+    "A tactical withdrawal, surely.",
+    "The coins feel abandoned.",
+    "The exit door was excited to meet you.",
+    "Truly one of the puzzle runs of all time.",
+    "Remarkable commitment to not finishing.",
+    "A fascinating strategy.",
+    "Historians will study this decision.",
+    "Bold. Very bold.",
+    "The solution was apparently optional.",
+    "Some would call that quitting.",
+    "The level was undefeated anyway.",
+    "Victory was clearly overrated.",
+    "Efficiency wasn't the goal today.",
+    "A masterclass in avoidance.",
+    "The puzzle never stood a chance... to be attempted.",
+    "Your confidence exceeded your patience.",
+    "The level generator worked hard on that one.",
+    "We may never know what was beyond the exit.",
+    "The spirits whisper of your departure.",
+    "The ancient stones remember.",
+    "Another tale left unfinished.",
+    "The chamber grows silent.",
+    "The passage closes behind you.",
+    "The echoes fade.",
+    "The halls remain undefeated.",
+    "The labyrinth keeps its secrets.",
+    "The vault was not ready to let go.",
+    "A path untaken.",
+    "The chamber waits for a braver traveler.",
+    "The torches dim in disappointment.",
+    "The maze claims another retreat.",
+    "The corridor remains unconquered.",
+    "Destiny was postponed.",
+    "Those coins didn't collect themselves.",
+    "Treasure left behind.",
+    "The coins feel neglected.",
+    "Somewhere a coin is crying.",
+    "Wealth was within reach.",
+    "The treasure remains unemployed.",
+    "Those coins had families.",
+    "A tragic loss for the economy.",
+    "The treasury thanks you for your donation.",
+    "The vault appreciates your generosity.",
+    "The dungeon wins this round.",
+    "The maze expands its ego.",
+    "The walls are laughing quietly.",
+    "The spikes feel validated.",
+    "The exit returns to sleep.",
+    "The dungeon master nods knowingly.",
+    "The chamber remains unbeaten.",
+    "The labyrinth was hungry for victory.",
+    "Another point for the dungeon.",
+    "The maze grows stronger.",
+    "The goblins are making fun of you.",
+    "The rats solved it first.",
+    "Even the furniture is disappointed.",
+    "The exit door prepared a speech.",
+    "A nearby skeleton shakes its head.",
+    "The local pigeons disapprove.",
+    "The treasure chest wasn't impressed.",
+    "The walls have started gossiping.",
+    "Somewhere, a tutorial level feels superior.",
+    "The spikes are writing about this in their journal.",
+    "The dungeon newsletter will mention this.",
+    "The floor has filed a complaint.",
+    "The maze has posted your score publicly.",
+    "The coins have formed a support group.",
+    "A rock could have done better.",
+    "Skill issue.",
+    "The level remains unconvinced.",
+    "The puzzle wasn't that hard.",
+    "Maybe next century.",
+    "The exit is embarrassed for you.",
+    "The walls expected resistance.",
+    "Even the spikes seemed surprised.",
+    "The level generator tried its best.",
+    "The puzzle had faith in you.",
+    "That faith was misplaced."
+  ];
+
+  const SHAME_LEGENDARY = [
+    "Bards shall sing of this retreat.",
+    "The stars witnessed your failure.",
+    "The maze will remember your name.",
+    "The exit waited in vain.",
+    "The chamber falls silent as you leave.",
+    "The labyrinth records another unfinished story.",
+    "Fate offered a path. You chose a different one.",
+    "The ancient architects are disappointed.",
+    "Your legend grows... in the wrong direction.",
+    "The dungeon thanks you for lowering the average.",
+    "We told the next level what happened.",
+    "Your skip count has become self-aware.",
+    "The level was solvable. We checked.",
+    "Emergency Skip successfully protected you from success.",
+    "Congratulations. You defeated the Play Level button."
+  ];
+
+  function unseededPick(items) {
+    return items[Math.floor(Math.random() * items.length)];
+  }
+
+  function generateShameMessage(themeIndex) {
+    const roll = Math.random();
+    if (roll < 0.025) return unseededPick(SHAME_LEGENDARY);
+    if (roll < 0.20) return unseededPick(THEMES[themeIndex].shame);
+    return unseededPick(SHAME_COMMON);
+  }
+
+  const defaultStats = {
+    levelsCompleted: 0,
+    deaths: 0,
+    successes: 0,
+    totalMoves: 0,
+    coinsCollected: 0,
+    restartsUsed: 0,
+    emergencySkips: 0
+  };
+  let lifetimeStats = loadStats();
+
+  function loadStats() {
+    try {
+      return { ...defaultStats, ...JSON.parse(localStorage.getItem("pulseSlideStats") || "{}") };
+    } catch {
+      return { ...defaultStats };
+    }
+  }
+
+  function saveStats() {
+    localStorage.setItem("pulseSlideStats", JSON.stringify(lifetimeStats));
+  }
+
+  const SAVE_KEY = "pulseSlideSave";
+
+  function saveGame() {
+    try {
+      const saveData = {
+        version: 1,
+        levelNumber,
+        currentSeed,
+        currentRoomSize,
+        lifetimeStats,
+        timestamp: Date.now()
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+      saveStats();
+    } catch {
+      // If storage is unavailable, the game still plays normally.
+    }
+  }
+
+  function loadGameSave() {
+    try {
+      return JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    } catch {
+      return null;
+    }
+  }
+
+  function clearGameSave() {
+    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem("pulseSlideStats");
+  }
+
+  function startNewRun() {
+    if (deathResetTimer) {
+      clearTimeout(deathResetTimer);
+      deathResetTimer = null;
+    }
+    closeSkipModal();
+    clearGameSave();
+    lifetimeStats = { ...defaultStats };
+    levelNumber = 1;
+    currentSeed = "";
+    currentRoomSize = 8;
+    activeThemeIndex = -1;
+    newLevel(null, { preserveSave: false });
+    messageEl.textContent = "New run started. No ads. Just puzzles.";
+    saveGame();
+  }
+
+  function updateStatsUI() {
+    levelNameDisplayEl.textContent = currentLevelName;
+    seedDisplayEl.textContent = currentSeed || "----";
+    regionNameDisplayEl.textContent = THEMES[getThemeIndex()].name;
+    completedDisplayEl.textContent = lifetimeStats.levelsCompleted;
+    statCompletedEl.textContent = lifetimeStats.levelsCompleted;
+    statDeathsEl.textContent = lifetimeStats.deaths;
+    statSuccessesEl.textContent = lifetimeStats.successes;
+    statMovesEl.textContent = lifetimeStats.totalMoves;
+    statCoinsEl.textContent = lifetimeStats.coinsCollected;
+    statRestartsEl.textContent = lifetimeStats.restartsUsed;
+    statSkipsEl.textContent = lifetimeStats.emergencySkips;
+  }
+
+  function addMoveStat() {
+    lifetimeStats.totalMoves++;
+    saveStats();
+  }
+
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace("#", "");
+    const num = parseInt(clean, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function makeSeed() {
+    const themeCode = THEMES[getThemeIndex()].name
+      .split(" ")
+      .map(word => word[0])
+      .join("")
+      .toUpperCase();
+
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const chunks = [];
+    for (let c = 0; c < 3; c++) {
+      let chunk = "";
+      for (let i = 0; i < 4; i++) chunk += chars[Math.floor(Math.random() * chars.length)];
+      chunks.push(chunk);
+    }
+    return `${themeCode}-${chunks.join("-")}`;
+  }
+
+  function hashSeed(seed) {
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      h ^= seed.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function createSeededRng(seed) {
+    let state = hashSeed(seed) || 1;
+    return function seededRandom() {
+      state += 0x6D2B79F5;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function randomFloat() {
+    return activeRng ? activeRng() : Math.random();
+  }
+
+  function randInt(min, max) {
+    return Math.floor(randomFloat() * (max - min + 1)) + min;
+  }
+
+  function pick(items) {
+    return items[randInt(0, items.length - 1)];
+  }
+
+  function chooseRoomSize() {
+    const totalWeight = ROOM_SIZE_WEIGHTS.reduce((sum, room) => sum + room.weight, 0);
+    let roll = randomFloat() * totalWeight;
+
+    for (const room of ROOM_SIZE_WEIGHTS) {
+      roll -= room.weight;
+      if (roll <= 0) return room.size;
+    }
+
+    return ROOM_SIZE_WEIGHTS[0].size;
+  }
+
+  function getRoomProfile(size = currentRoomSize) {
+    return ROOM_PROFILES[size] || ROOM_PROFILES[8];
+  }
+
+  function getThemeIndex() {
+    return Math.floor(lifetimeStats.levelsCompleted / REGION_SPAN) % THEMES.length;
+  }
+
+  function applyTheme(themeIndex, showPopup = false) {
+    const theme = THEMES[themeIndex];
+    const root = document.documentElement;
+    for (const [key, value] of Object.entries(theme.colors)) {
+      if (key === "player" || key === "spike") continue;
+      root.style.setProperty(`--${key}`, value);
+    }
+    root.style.setProperty("--player", FIXED_PLAYER_COLOR);
+    root.style.setProperty("--spike", HAZARD_SPIKES[themeIndex % HAZARD_SPIKES.length]);
+    root.style.setProperty("--tether", "rgba(34, 211, 238, 0.38)");
+    document.body.style.background = `radial-gradient(circle at top, ${theme.colors.grid}, ${theme.colors.bg})`;
+    regionNameDisplayEl.textContent = theme.name;
+
+    if (showPopup) {
+      regionPopupTitleEl.textContent = theme.name;
+      regionPopupTextEl.textContent = theme.intro;
+      regionPopupEl.classList.add("show");
+      setTimeout(() => regionPopupEl.classList.remove("show"), 2400);
+    }
+  }
+
+  function maybeUpdateTheme() {
+    const nextThemeIndex = getThemeIndex();
+    const changed = activeThemeIndex !== -1 && activeThemeIndex !== nextThemeIndex;
+    activeThemeIndex = nextThemeIndex;
+    applyTheme(nextThemeIndex, changed);
+    if (changed) startRegionMusic(nextThemeIndex);
+  }
+
+  function generateLevelName() {
+    const theme = THEMES[getThemeIndex()];
+    const roll = Math.random();
+
+    if (roll < 0.58) {
+      return `${pick(theme.adjectives)} ${pick(theme.nouns)}`;
+    }
+
+    if (roll < 0.90) {
+      const templates = [
+        () => `The ${pick(theme.adjectives)} ${pick(theme.nouns)}`,
+        () => `${pick(theme.nouns)} of ${pick(theme.concepts)}`,
+        () => `${pick(theme.adjectives)} ${pick(theme.nouns)} Below`,
+        () => `${pick(theme.adjectives)} ${pick(theme.nouns)} ${pick(theme.concepts)}`
+      ];
+      return pick(templates)();
+    }
+
+    const templates = [
+      () => `The ${pick(theme.nouns)} of ${pick(theme.concepts)}`,
+      () => `The ${pick(theme.adjectives)} ${pick(theme.adjectives)} ${pick(theme.nouns)}`,
+      () => `The ${pick(theme.nouns)} of ${pick(theme.adjectives)} ${pick(theme.concepts)}`,
+      () => `${pick(theme.adjectives)} ${pick(theme.nouns)} of ${pick(theme.concepts)}`
+    ];
+    return pick(templates)();
+  }
+
+  function shuffle(items) {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = randInt(0, i);
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function emptyGrid(size = currentRoomSize) {
+    const g = [];
+    for (let y = 0; y < size; y++) {
+      const row = [];
+      for (let x = 0; x < size; x++) {
+        row.push(x === 0 || y === 0 || x === size - 1 || y === size - 1 ? "#" : ".");
+      }
+      g.push(row);
+    }
+    return g;
+  }
+
+  function cloneGrid(g) {
+    return g.map(row => [...row]);
+  }
+
+  function keyOf(x, y) {
+    return `${x},${y}`;
+  }
+
+  function buildSlideGraph(baseGrid) {
+    const stops = [];
+    for (let y = 1; y < baseGrid.length - 1; y++) {
+      for (let x = 1; x < baseGrid[y].length - 1; x++) {
+        if (baseGrid[y][x] !== "#") stops.push({ x, y });
+      }
+    }
+    return stops;
+  }
+
+  function isSolidTile(tile, brokenFrags) {
+    if (!tile || tile === "#") return true;
+    if (tile === "F" && !brokenFrags.has(tile)) return true; // fragile is solid until broken — key is position
+    return false;
+  }
+
+  function isFragileSolid(tile, x, y, brokenSet) {
+    return tile === "F" && !brokenSet.has(keyOf(x, y));
+  }
+
+  const portalColors = ["#ff9fcf", "#7024d9", "#e000a0", "#e8d8ff"];
+  const rainbow = ["#a52a38","#f97316","#facc15","#22c55e","#3b82f6","#6366f1","#a855f7"];
+  const isPortal = t => typeof t === "string" && /^[0-7]$/.test(t);
+  const isKey = t => typeof t === "string" && /^k[0-6]$/.test(t);
+  const isOpenGate = t => typeof t === "string" && /^o[0-6]$/.test(t);
+  const isGate = t => typeof t === "string" && /^g[0-6]$/.test(t);
+  const isHazard = t => typeof t === "string" && /^h[RLUD]$/.test(t);
+  const opposite = {R:"L",L:"R",U:"D",D:"U"};
+  function findPortalMate(g, x, y) {
+    const tile = g[y][x];
+    if (!isPortal(tile)) return null;
+    const mate = String(Number(tile) ^ 1);
+    for (let yy = 1; yy < g.length - 1; yy++) {
+      for (let xx = 1; xx < g[yy].length - 1; xx++) {
+        if (g[yy][xx] === mate) return { x: xx, y: yy };
+      }
+    }
+    return null;
+  }
+
+  // Shared deterministic movement simulator (solver + gameplay)
+  // Exit only stops/wins when all remaining coins are collected; otherwise pass through.
+  function simulateSlide(baseGrid, startState, dirName, coinMap) {
+    const startDir = DIR_BY_NAME[dirName];
+    if (!startDir) return null;
+
+    const coinCount = coinMap ? coinMap.size : 0;
+    const allCoinsMask = coinCount > 0 ? (1 << coinCount) - 1 : 0;
+
+    baseGrid = (startState.board || baseGrid).map(row => row.slice());
+    let x = startState.x;
+    let y = startState.y;
+    let mask = startState.mask || 0;
+    let broken = new Set(startState.broken || []);
+    let dx = startDir.dx;
+    let dy = startDir.dy;
+    let moved = false;
+    let hitSpike = false;
+    let reachedExit = false;
+    let steps = 0;
+    const pathCells = [];
+    const collected = [];
+    const brokenThisSlide = [];
+    const hazardMoves = [];
+    let lastPortal = null;
+    let momentum = 0;
+    const visitGuard = new Set();
+    const maxSteps = baseGrid.length * baseGrid[0].length * 4;
+
+    function handleLanding(landed, here) {
+      if (landed === "S" || isHazard(landed)) {
+        hitSpike = true;
+        return "stop";
+      }
+      if (coinMap && coinMap.has(here) && !(mask & (1 << coinMap.get(here)))) {
+        mask |= (1 << coinMap.get(here));
+        collected.push({ x, y, step: pathCells.length });
+        baseGrid[y][x] = ".";
+      }
+      if (isKey(landed)) {
+        const n = Number(landed[1]);
+        if (!baseGrid.some(row => row.some(t => isKey(t) && Number(t[1]) < n))) {
+          baseGrid[y][x] = ".";
+          for (const row of baseGrid) for (let i=0;i<row.length;i++) if (row[i] === "g"+n) row[i] = "o"+n;
+        }
+      }
+      if (landed === "T") for (const row of baseGrid) for(let i=0;i<row.length;i++) {
+        if(row[i]==="W") row[i]="w"; else if(row[i]==="w") row[i]="W";
+      }
+      // Exit only seizes the player when every coin is already collected
+      if (landed === "E") {
+        if (mask === allCoinsMask) {
+          reachedExit = true;
+          return "stop";
+        }
+        // Incomplete: pass through like floor
+        return "continue";
+      }
+      if (landed === "A") return "stop";
+      return "continue";
+    }
+
+    while (steps++ < maxSteps) {
+      const guardKey = `${x},${y},${dx},${dy},${lastPortal || ""}`;
+      if (visitGuard.has(guardKey)) break;
+      visitGuard.add(guardKey);
+
+      const tx = x + dx;
+      const ty = y + dy;
+      const tile = baseGrid[ty]?.[tx];
+
+      if (!tile || tile === "#" || tile === "W" || tile === "Z" || isGate(tile)) break;
+      if (tile === "B") {
+        if (momentum && baseGrid[ty+dy]?.[tx+dx] === ".") {
+          baseGrid[ty][tx] = "."; baseGrid[ty+dy][tx+dx] = "B";
+        }
+        break;
+      }
+
+      if (isFragileSolid(tile, tx, ty, broken)) {
+        if (!momentum) break;
+        broken.add(keyOf(tx, ty));
+        baseGrid[ty][tx] = ".";
+        brokenThisSlide.push({ x: tx, y: ty });
+        break;
+      }
+
+      if (ONEWAY_BLOCKED[tile]) {
+        const blocked = ONEWAY_BLOCKED[tile];
+        const moving =
+          dx === 1 ? "R" : dx === -1 ? "L" : dy === 1 ? "D" : "U";
+        if (moving === blocked) break;
+      }
+
+      x = tx;
+      y = ty;
+      moved = true;
+      momentum++;
+      const here = keyOf(x, y);
+      pathCells.push({ x, y, tile: baseGrid[y][x] });
+
+      const landed = baseGrid[y][x];
+      const landResult = handleLanding(landed, here);
+      if (landResult === "stop") break;
+
+      // Portal teleport (no immediate return); mark destination as a teleport hop for animation
+      if (isPortal(landed)) {
+        const portalId = landed;
+        if (lastPortal !== portalId) {
+          const mate = findPortalMate(baseGrid, x, y);
+          if (mate) {
+            lastPortal = null;
+            x = mate.x;
+            y = mate.y;
+            pathCells.push({ x, y, tile: baseGrid[y][x], portal: true });
+            const mateHere = keyOf(x, y);
+            const mateLand = baseGrid[y][x];
+            const mateResult = handleLanding(mateLand, mateHere);
+            if (mateResult === "stop") break;
+            if (REDIRECT_TILE[mateLand]) {
+              const nd = DIR_BY_NAME[REDIRECT_TILE[mateLand]];
+              dx = nd.dx;
+              dy = nd.dy;
+              lastPortal = null;
+            }
+            continue;
+          }
+        }
+      }
+
+      if (landed === "J") { dx=-dx; dy=-dy; continue; }
+      if (landed === "Q" || landed === "q") { const old=dx; dx=landed==="Q"?-dy:dy; dy=landed==="Q"?old:-old; continue; }
+      if (REDIRECT_TILE[landed]) {
+        const nd = DIR_BY_NAME[REDIRECT_TILE[landed]];
+        dx = nd.dx;
+        dy = nd.dy;
+        lastPortal = null;
+        continue;
+      }
+    }
+
+    if (!moved && !brokenThisSlide.length) return null;
+
+    if (!hitSpike && !reachedExit) {
+      const hazards=[];
+      for(let yy=0;yy<baseGrid.length;yy++) for(let xx=0;xx<baseGrid[yy].length;xx++) {
+        const t=baseGrid[yy][xx];
+        if(t==="Z") baseGrid[yy][xx]="z"; else if(t==="z") baseGrid[yy][xx]="Z";
+        if(isHazard(t)) hazards.push({x:xx,y:yy,t});
+      }
+      for(const h of hazards) {
+        let d=h.t[1], v=DIR_BY_NAME[d];
+        if(baseGrid[h.y+v.dy]?.[h.x+v.dx]!==".") {d=opposite[d];v=DIR_BY_NAME[d];}
+        const nx=h.x+v.dx,ny=h.y+v.dy;
+        if(baseGrid[ny]?.[nx]===".") {hazardMoves.push({x:h.x,y:h.y,nx,ny});baseGrid[h.y][h.x]=".";baseGrid[ny][nx]="h"+d;if(nx===x&&ny===y)hitSpike=true;}
+      }
+    }
+    return {
+      board: baseGrid,
+      x,
+      y,
+      mask,
+      broken: [...broken],
+      move: dirName,
+      hitSpike,
+      reachedExit,
+      pathCells,
+      collected,
+      brokenThisSlide,
+      hazardMoves,
+      distance: pathCells.length
+    };
+  }
+
+  function solveLevel(candidateGrid, candidatePlayer) {
+    const coinMap = new Map();
+    let exit = null;
+
+    for (let y = 0; y < candidateGrid.length; y++) {
+      for (let x = 0; x < candidateGrid[y].length; x++) {
+        const tile = candidateGrid[y][x];
+        if (tile === "C") coinMap.set(keyOf(x, y), coinMap.size);
+        if (tile === "E") exit = { x, y };
+      }
+    }
+
+    if (!exit || coinMap.size === 0 || coinMap.size > 8) return null;
+
+    const allCoinsMask = (1 << coinMap.size) - 1;
+    const queue = [{ x: candidatePlayer.x, y: candidatePlayer.y, mask: 0, broken: [], path: [] }];
+    const seen = new Set([`${candidatePlayer.x},${candidatePlayer.y},0,`]);
+    let expansions = 0;
+    const budget = candidateGrid.length >= 14 ? 60000 : 12000;
+
+    while (queue.length && expansions < budget) {
+      const cur = queue.shift();
+      expansions++;
+      if (cur.won) {
+        return cur.path;
+      }
+
+      for (const dir of DIRS) {
+        const next = simulateSlide(
+          candidateGrid,
+          cur,
+          dir.name,
+          coinMap
+        );
+        if (!next || next.hitSpike) continue;
+        const brokenKey = next.broken.slice().sort().join("|");
+        const k = JSON.stringify([next.x,next.y,next.mask,next.board,next.reachedExit]);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        queue.push({
+          x: next.x,
+          y: next.y,
+          mask: next.mask,
+          broken: next.broken,
+          board: next.board,
+          won: next.reachedExit,
+          path: [...cur.path, next.move]
+        });
+      }
+    }
+    return null;
+  }
+
+  function unlockedMechanics() {
+    // Use completed count from stats for progression
+    const completed = lifetimeStats.levelsCompleted || 0;
+    return MECHANIC_UNLOCKS.filter(m => completed >= m.at).map(m => m.id);
+  }
+
+  function maybeIntroMechanic() {
+    const completed = lifetimeStats.levelsCompleted || 0;
+    for (const m of MECHANIC_UNLOCKS) {
+      if (completed === m.at && !discoveredMechanics[m.id]) {
+        discoveredMechanics[m.id] = true;
+        lastIntroducedMechanic = m;
+        try {
+          localStorage.setItem("pulseSlideDiscoveredMechanics", JSON.stringify(discoveredMechanics));
+        } catch {}
+        // Speech-box explanation (queued; defined later in script, hoisted as function decl)
+        if (typeof heckleMechanicUnlock === "function") heckleMechanicUnlock(m);
+        return m;
+      }
+    }
+    return null;
+  }
+
+  function pickArchetype(availableMechs) {
+    const themeIndex = getThemeIndex();
+    let pool = ARCHETYPES.map(a => ({ ...a }));
+    // Soft-ban recent repeats
+    for (const a of pool) {
+      const recent = recentArchetypes.filter(id => id === a.id).length;
+      if (recent > 0) a.weight *= Math.max(0.15, 1 - recent * 0.35);
+    }
+    // Prefer mechanism rooms when a mechanic just unlocked
+    if (lastIntroducedMechanic) {
+      for (const a of pool) {
+        if (a.id === "mechanism" || a.id === "standard") a.weight *= 2.2;
+      }
+    }
+    // Sanctuary / treasure rarer early
+    if ((lifetimeStats.levelsCompleted || 0) < 6) {
+      for (const a of pool) {
+        if (a.id === "trial" || a.id === "minefield") a.weight *= 0.3;
+      }
+    }
+    const total = pool.reduce((s, a) => s + a.weight, 0);
+    let roll = randomFloat() * total;
+    for (const a of pool) {
+      roll -= a.weight;
+      if (roll <= 0) return a;
+    }
+    return pool[0];
+  }
+
+  function randomOpenCell(g, forbidden = new Set()) {
+    const cells = [];
+    for (let y = 1; y < g.length - 1; y++) {
+      for (let x = 1; x < g[y].length - 1; x++) {
+        if (g[y][x] === "." && !forbidden.has(keyOf(x, y))) cells.push({ x, y });
+      }
+    }
+    return cells.length ? cells[randInt(0, cells.length - 1)] : null;
+  }
+
+  function placeCorridorBones(g) {
+    // Lay a few clear horizontal/vertical channels for corridor/labyrinth feel
+    const size = g.length;
+    const rows = [Math.floor(size / 3), Math.floor((2 * size) / 3)];
+    const cols = [Math.floor(size / 3), Math.floor((2 * size) / 3)];
+    for (const y of rows) {
+      for (let x = 1; x < size - 1; x++) if (g[y][x] === "#") g[y][x] = ".";
+    }
+    for (const x of cols) {
+      for (let y = 1; y < size - 1; y++) if (g[y][x] === "#") g[y][x] = ".";
+    }
+  }
+
+  function generateCandidate(archetype, availableMechs) {
+    const g = emptyGrid();
+    const profile = getRoomProfile();
+    const difficulty = Math.min(8, Math.floor((levelNumber - 1) / 3));
+    const innerCells = (currentRoomSize - 2) * (currentRoomSize - 2);
+    const arch = archetype || ARCHETYPES[0];
+
+    let wallMin = Math.floor(innerCells * profile.wallDensityMin * arch.wallMul) + Math.floor(difficulty * 0.7);
+    let wallMax = Math.floor(innerCells * profile.wallDensityMax * arch.wallMul) + difficulty;
+    wallMin = Math.max(0, wallMin);
+    wallMax = Math.max(wallMin, wallMax);
+    const wallCount = randInt(wallMin, wallMax);
+
+    let spikeMax = Math.floor((profile.maxSpikes + Math.floor(difficulty / 3)) * arch.spikeMul);
+    let spikeMin = Math.floor(profile.minSpikes * arch.spikeMul);
+    if (arch.id === "sanctuary") {
+      spikeMin = 0;
+      spikeMax = 0;
+    }
+    const spikeCount = randInt(spikeMin, Math.max(spikeMin, spikeMax));
+
+    let coinMin = Math.max(1, Math.floor(profile.minCoins * arch.coinMul));
+    let coinMax = Math.max(coinMin, Math.floor(Math.min(profile.maxCoins, profile.minCoins + Math.floor(levelNumber / 5)) * arch.coinMul));
+    const coinCount = randInt(coinMin, Math.min(8, coinMax));
+
+    for (let i = 0; i < wallCount; i++) {
+      const cell = randomOpenCell(g);
+      if (cell) g[cell.y][cell.x] = "#";
+    }
+
+    if (arch.id === "labyrinth" || arch.id === "corridor") {
+      placeCorridorBones(g);
+    }
+
+    if (arch.id === "open" || arch.openBias > 0) {
+      // Carve a few extra open cells
+      for (let i = 0; i < 4 + difficulty; i++) {
+        const cell = randomOpenCell(g);
+        // already open — remove nearby walls
+        if (cell) {
+          for (const d of DIRS) {
+            const nx = cell.x + d.dx;
+            const ny = cell.y + d.dy;
+            if (g[ny]?.[nx] === "#") g[ny][nx] = ".";
+          }
+        }
+      }
+    }
+
+    const start = randomOpenCell(g);
+    if (!start) return null;
+    const forbidden = new Set([keyOf(start.x, start.y)]);
+
+    for (let i = 0; i < spikeCount; i++) {
+      const cell = randomOpenCell(g, forbidden);
+      if (cell) {
+        g[cell.y][cell.x] = "S";
+        forbidden.add(keyOf(cell.x, cell.y));
+      }
+    }
+
+    for (let i = 0; i < coinCount; i++) {
+      const cell = randomOpenCell(g, forbidden);
+      if (cell) {
+        g[cell.y][cell.x] = "C";
+        forbidden.add(keyOf(cell.x, cell.y));
+      }
+    }
+
+    const exit = randomOpenCell(g, forbidden);
+    if (!exit) return null;
+    g[exit.y][exit.x] = "E";
+    forbidden.add(keyOf(exit.x, exit.y));
+
+    // Place unlocked mechanics optionally — if present, generation will require they matter
+    const themeIndex = getThemeIndex();
+    const bias = REGION_MECHANIC_BIAS[themeIndex % REGION_MECHANIC_BIAS.length] || [];
+    const mechPool = availableMechs.slice();
+    mechPool.sort((a, b) => (bias.includes(b) ? 1 : 0) - (bias.includes(a) ? 1 : 0));
+
+    let placeCount = 0;
+    if (mechPool.length) {
+      if (arch.id === "mechanism") placeCount = Math.min(mechPool.length, 1 + (mechPool.length > 1 ? 1 : 0));
+      else if (arch.id === "trial") placeCount = Math.min(3, Math.max(1, mechPool.length));
+      else if (arch.id === "sanctuary") placeCount = 0;
+      else placeCount = randInt(0, Math.min(2, mechPool.length));
+      // Fresh unlock: guarantee that device appears once
+      if (lastIntroducedMechanic) placeCount = Math.max(placeCount, 1);
+    }
+
+    const used = new Set();
+    const placedMechs = [];
+    for (let n = 0; n < placeCount && mechPool.length; n++) {
+      let mid = mechPool[randInt(0, mechPool.length - 1)];
+      if (lastIntroducedMechanic && n === 0) mid = lastIntroducedMechanic.id;
+      // Prefer unused types
+      if (used.has(mid)) {
+        const unused = mechPool.filter(id => !used.has(id));
+        if (!unused.length) continue;
+        mid = unused[randInt(0, unused.length - 1)];
+      }
+      used.add(mid);
+
+      if (mid === "anchor") {
+        const cell = randomOpenCell(g, forbidden);
+        if (cell) {
+          g[cell.y][cell.x] = "A";
+          forbidden.add(keyOf(cell.x, cell.y));
+          placedMechs.push("anchor");
+        }
+      } else if (mid === "fragile") {
+        let placed = false;
+        for (let k = 0; k < 1 + (difficulty > 3 ? 1 : 0); k++) {
+          const cell = randomOpenCell(g, forbidden);
+          if (cell) {
+            g[cell.y][cell.x] = "F";
+            forbidden.add(keyOf(cell.x, cell.y));
+            placed = true;
+          }
+        }
+        if (placed) placedMechs.push("fragile");
+      } else if (mid === "redirect") {
+        const glyphs = [">", "<", "^", "v"];
+        const cell = randomOpenCell(g, forbidden);
+        if (cell) {
+          g[cell.y][cell.x] = glyphs[randInt(0, 3)];
+          forbidden.add(keyOf(cell.x, cell.y));
+          placedMechs.push("redirect");
+        }
+      } else if (mid === "portal") {
+        for(let pair=0;pair<randInt(1,Math.min(4,1+Math.floor(difficulty/2)));pair++) {
+          const a=randomOpenCell(g,forbidden); if(!a)break; forbidden.add(keyOf(a.x,a.y));
+          const b=randomOpenCell(g,forbidden); if(!b)break; forbidden.add(keyOf(b.x,b.y));
+          g[a.y][a.x]=String(pair*2);g[b.y][b.x]=String(pair*2+1);placedMechs.push(mid);
+        }
+      } else if (["rebound","rotation","switch","block","keys","alternate","hazard"].includes(mid)) {
+        const put=t=>{const c=randomOpenCell(g,forbidden);if(!c)return false;g[c.y][c.x]=t;forbidden.add(keyOf(c.x,c.y));return true;};
+        if(mid==="rebound")put("J");
+        if(mid==="rotation")put(randInt(0,1)?"Q":"q");
+        if(mid==="switch"){if(put("T"))put("W");}
+        if(mid==="block")put("B");
+        if(mid==="keys") {
+          const colors=[0,1,2,3,4,5,6];
+          const count=randInt(1,Math.min(3,1+Math.floor(difficulty/3)));
+          for(let j=0;j<count;j++) {
+            const i=colors.splice(randInt(0,colors.length-1),1)[0];
+            const a=randomOpenCell(g,forbidden); if(!a)break;
+            forbidden.add(keyOf(a.x,a.y));
+            const b=randomOpenCell(g,forbidden);
+            if(!b){forbidden.delete(keyOf(a.x,a.y));break;}
+            forbidden.add(keyOf(b.x,b.y));
+            g[a.y][a.x]="k"+i; g[b.y][b.x]="g"+i;
+          }
+        }
+        if(mid==="alternate"){put("Z");put("z");}
+        if(mid==="hazard")put("h"+DIRS[randInt(0,3)].name);
+        placedMechs.push(mid);
+      } else if (mid === "oneway") {
+        const glyphs = ["u", "d", "l", "r"];
+        const cell = randomOpenCell(g, forbidden);
+        if (cell) {
+          g[cell.y][cell.x] = glyphs[randInt(0, 3)];
+          forbidden.add(keyOf(cell.x, cell.y));
+          placedMechs.push("oneway");
+        }
+      }
+    }
+
+    return { grid: g, player: start, archetype: arch.id, placedMechs };
+  }
+
+  function isUtilityTile(tile) {
+    return (
+      tile === "A" ||
+      tile === "F" ||
+      tile === ">" || tile === "<" || tile === "^" || tile === "v" ||
+      isPortal(tile) || isKey(tile) || isGate(tile) || isHazard(tile) || ["J","Q","q","T","W","w","B","Z","z"].includes(tile) ||
+      tile === "u" || tile === "d" || tile === "l" || tile === "r"
+    );
+  }
+
+  function gridHasUtilities(g) {
+    for (let y = 0; y < g.length; y++) {
+      for (let x = 0; x < g[y].length; x++) {
+        if (isUtilityTile(g[y][x])) return true;
+      }
+    }
+    return false;
+  }
+
+  function stripUtilities(g) {
+    const out = g.map(row => row.slice());
+    for (let y = 0; y < out.length; y++) {
+      for (let x = 0; x < out[y].length; x++) {
+        if (isUtilityTile(out[y][x])) out[y][x] = ".";
+      }
+    }
+    return out;
+  }
+
+  // Replay a solution and check that at least one utility was actually used
+  function solutionUsesUtilities(baseGrid, startPlayer, path) {
+    if (!path || !path.length) return false;
+    const coinMap = new Map();
+    for (let y = 0; y < baseGrid.length; y++) {
+      for (let x = 0; x < baseGrid[y].length; x++) {
+        if (baseGrid[y][x] === "C") coinMap.set(keyOf(x, y), coinMap.size);
+      }
+    }
+    let state = { x: startPlayer.x, y: startPlayer.y, mask: 0, broken: [] };
+    for (const move of path) {
+      const result = simulateSlide(baseGrid, state, move, coinMap);
+      if (!result) return false;
+      if (result.brokenThisSlide && result.brokenThisSlide.length) return true;
+      for (const cell of result.pathCells || []) {
+        if (cell.portal) return true;
+        const tile = cell.tile || baseGrid[cell.y]?.[cell.x];
+        if (isUtilityTile(tile)) return true;
+      }
+      state = {
+        x: result.x,
+        y: result.y,
+        mask: result.mask,
+        board: result.board,
+        broken: result.broken
+      };
+    }
+    return false;
+  }
+
+  function generateSolvableLevel() {
+    let best = null;
+    let bestNecessary = null;
+    const availableMechs = unlockedMechanics();
+    maybeIntroMechanic();
+
+    for (let attempt = 0; attempt < MAX_GENERATION_TRIES; attempt++) {
+      const arch = pickArchetype(availableMechs);
+      const candidate = generateCandidate(arch, availableMechs);
+      if (!candidate) continue;
+
+      const path = solveLevel(candidate.grid, candidate.player);
+      if (!path) continue;
+
+      const hasUtils = gridHasUtilities(candidate.grid);
+
+      // If utilities are on the board, the solution MUST use them — otherwise regenerate
+      if (hasUtils && !solutionUsesUtilities(candidate.grid, candidate.player, path)) {
+        continue;
+      }
+
+      // Stronger quality: prefer rooms where stripping utilities breaks solvability
+      let necessary = true;
+      if (hasUtils) {
+        const stripped = stripUtilities(candidate.grid);
+        const pathWithout = solveLevel(stripped, candidate.player);
+        necessary = !pathWithout;
+      }
+
+      const scored = { ...candidate, solution: path, archetype: arch.id, necessary };
+      if (hasUtils && necessary) {
+        if (!bestNecessary || path.length > bestNecessary.solution.length) {
+          bestNecessary = scored;
+        }
+      }
+      if (!best || path.length > best.solution.length) {
+        best = scored;
+      }
+
+      const profile = getRoomProfile();
+      let minMoves = profile.minSolutionMoves;
+      let maxMoves = profile.maxSolutionMoves;
+      if (arch.id === "sanctuary") {
+        minMoves = 2;
+        maxMoves = 14;
+      }
+      if (arch.id === "trial") {
+        minMoves = Math.max(minMoves, 10);
+      }
+
+      // Accept in-range solutions that either have no utilities, or use them as part of the puzzle
+      if (path.length >= minMoves && path.length <= maxMoves) {
+        // When utilities exist, prefer accepting only if they're necessary; keep searching otherwise
+        if (hasUtils && !necessary) continue;
+
+        recentArchetypes.push(arch.id);
+        if (recentArchetypes.length > 8) recentArchetypes.shift();
+        lastIntroducedMechanic = null;
+        return {
+          ...candidate,
+          solution: path,
+          name: generateLevelName(),
+          archetype: arch.id
+        };
+      }
+    }
+
+    // Fallback: prefer utility-necessary, else any valid path that already passed the "uses utilities" filter
+    const pickBest = bestNecessary || best;
+    if (pickBest) {
+      recentArchetypes.push(pickBest.archetype || "standard");
+      if (recentArchetypes.length > 8) recentArchetypes.shift();
+      lastIntroducedMechanic = null;
+      return { ...pickBest, name: generateLevelName() };
+    }
+    return fixedFallbackLevel();
+  }
+
+  function fixedFallbackLevel() {
+    const size = currentRoomSize;
+    const g = emptyGrid(size);
+    const p = { x: 1, y: 1 };
+
+    g[1][Math.min(4, size - 2)] = "C";
+    g[Math.floor(size / 2)][Math.min(2, size - 2)] = "C";
+    g[size - 2][size - 2] = "E";
+
+    for (let y = 2; y < size - 2; y += 2) {
+      const wallX = Math.min(size - 3, 3 + (y % 3));
+      if (keyOf(wallX, y) !== keyOf(p.x, p.y)) g[y][wallX] = "#";
+    }
+
+    if (size > 7) g[Math.floor(size / 2)][Math.floor(size / 2)] = "S";
+
+    return { grid: g, player: p, solution: solveLevel(g, p) || [], name: generateLevelName() };
+  }
+
+  function testLevel() {
+    const g = ["##############", "#.....F#CAE..#", "#..#.........#", "#l..F..u...#.#", "##.......C..S#", "#^..#.......>#", "#.....1.r##.C#", "##.....A..#..#", "#........A..##", "#..C..d.#...A#", "#............#", "#....#......v#", "#..#.#0.S...<#", "##############"].map(row => row.split(""));
+    const extras=[[2,2,"J"],[4,2,"Q"],[5,2,"q"],[7,2,"T"],[8,2,"W"],[9,2,"w"],[10,2,"B"],[11,2,"Z"],[12,2,"z"],[2,4,"hR"],[3,5,"2"],[5,8,"3"],[6,5,"4"],[10,9,"5"],[2,10,"6"],[11,10,"7"],[2,8,"k0"],[3,8,"g0"],[4,10,"k1"],[5,10,"g1"]];
+    for(const [x,y,t] of extras)g[y][x]=t;
+    const p = {x: 1, y: 1};
+    return {grid: g, player: p, solution: solveLevel(g, p), name: "Test Chamber", archetype: "test"};
+  }
+
+  function newLevel(seed = null, options = {}) {
+    maybeUpdateTheme();
+    currentSeed = String(seed || "").toLowerCase() === "test" ? "test" : (seed || makeSeed());
+    activeRng = createSeededRng(currentSeed);
+    currentRoomSize = currentSeed === "test" ? 14 : (options.roomSize || chooseRoomSize());
+    const generated = currentSeed === "test" ? testLevel() : generateSolvableLevel();
+    board.classList.toggle("test-board", currentSeed === "test");
+    activeRng = null;
+    currentLevelName = generated.name || "Basic Name";
+    currentArchetype = generated.archetype || "standard";
+    grid = cloneGrid(generated.grid);
+    originalGrid = cloneGrid(generated.grid);
+    player = { ...generated.player };
+    startPlayer = { ...generated.player };
+    solution = generated.solution;
+    totalCoins = 0;
+    coins = 0;
+    moves = 0;
+    gameOver = false;
+    shouldPlayPlayerDeath = false;
+
+    for (let y = 0; y < grid.length; y++) {
+      for (let x = 0; x < grid[y].length; x++) {
+        if (grid[y][x] === "C") totalCoins++;
+      }
+    }
+
+    const roomProfile = getRoomProfile();
+    const archMeta = ARCHETYPES.find(a => a.id === currentArchetype);
+    const archLabel = archMeta ? archMeta.label : "Chamber";
+    let msg = `${currentLevelName} · ${archLabel} ${currentRoomSize}×${currentRoomSize} — collect every coin to wake the exit.`;
+    const intro = MECHANIC_UNLOCKS.find(m => discoveredMechanics[m.id] && lifetimeStats.levelsCompleted === m.at);
+    if (intro) msg = `${intro.intro} ${msg}`;
+    messageEl.textContent = msg;
+    board.classList.remove("player-sliding");
+    board.classList.remove("player-entering-door");
+    shouldPlayPlayerSpawn = true;
+    render(true); // full rebuild for a new room
+    if (!options.skipSave) saveGame();
+  }
+
+  // Incremental board: cells are built once per level and patched in place.
+  let cellEls = [];
+  let tetherLayer = null;
+  let renderedCols = 0;
+  let renderedRows = 0;
+  let playerCellKey = null;
+
+  function findExitPosition() {
+    for (let y = 0; y < grid.length; y++) {
+      for (let x = 0; x < grid[y].length; x++) {
+        if (grid[y][x] === "E") return { x, y };
+      }
+    }
+    return null;
+  }
+
+  function cellIndex(x, y) {
+    return y * grid[0].length + x;
+  }
+
+  function getCellEl(x, y) {
+    return cellEls[cellIndex(x, y)] || null;
+  }
+
+  function makeTetherLine(x1, y1, x2, y2, extraClass = "", delay = 0) {
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.classList.add("energy-tether");
+    if (extraClass) line.classList.add(extraClass);
+    line.setAttribute("x1", x1 + 0.5);
+    line.setAttribute("y1", y1 + 0.5);
+    line.setAttribute("x2", x2 + 0.5);
+    line.setAttribute("y2", y2 + 0.5);
+    line.style.animationDelay = `${delay}s`;
+    return line;
+  }
+
+  function clearTethers() {
+    if (tetherLayer && tetherLayer.parentNode) tetherLayer.remove();
+    tetherLayer = null;
+  }
+
+  function drawEnergyTethers() {
+    if (!tetherLayer) {
+      tetherLayer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      tetherLayer.classList.add("tether-layer");
+      tetherLayer.setAttribute("viewBox", `0 0 ${grid[0].length} ${grid.length}`);
+      tetherLayer.setAttribute("preserveAspectRatio", "none");
+      tetherLayer.setAttribute("aria-hidden", "true");
+      board.appendChild(tetherLayer);
+    }
+    const existing = new Map(Array.from(tetherLayer.children, line => [line.dataset.coin, line]));
+    for (let y=0; y<grid.length; y++) for (let x=0; x<grid[y].length; x++) {
+      if (grid[y][x] !== "C") continue;
+      const key = `${x},${y}`;
+      if (existing.has(key)) { existing.delete(key); continue; }
+      const line = makeTetherLine(player.x, player.y, x, y);
+      const center = getCellCenterPixels(x,y);
+      line.setAttribute("x2", center.x*grid[0].length/board.clientWidth);
+      line.setAttribute("y2", center.y*grid.length/board.clientHeight);
+      line.dataset.coin = key;
+      line.dataset.followPlayerEndpoint = "start";
+      tetherLayer.appendChild(line);
+    }
+    for (const line of existing.values()) line.remove();
+    if (!isSliding) updateTethersForPlayerVisualPosition(player.x, player.y);
+  }
+
+  function addPiece(cell, type, withParticles = false) {
+    const piece = document.createElement("div");
+    piece.className = `piece ${type}`;
+    cell.appendChild(piece);
+    if (withParticles) addSpikeEmitter(cell);
+    return piece;
+  }
+
+  const SPIKE_EMBER_DIRS = [
+    { dx: -1.20, dy: -1.22 },
+    { dx:  1.12, dy: -1.02 },
+    { dx: -0.88, dy:  0.58 },
+    { dx:  0.94, dy:  0.44 },
+    { dx:  0.00, dy: -1.48 },
+    { dx: -1.38, dy: -0.18 },
+    { dx:  1.36, dy: -0.26 },
+    { dx:  0.28, dy:  0.92 }
+  ];
+
+  function addSpikeEmitter(cell) {
+    if (cell.querySelector(":scope > .spike-emitter")) return;
+    const emitter = document.createElement("div");
+    emitter.className = "spike-emitter";
+    cell.appendChild(emitter);
+  }
+
+  function spawnTransient(parent, className, ttlMs) {
+    const el = document.createElement("div");
+    el.className = className;
+    parent.appendChild(el);
+    const remove = () => { if (el.parentNode) el.remove(); };
+    el.addEventListener("animationend", remove, { once: true });
+    setTimeout(remove, ttlMs);
+    return el;
+  }
+
+  function pulseSpikeEmbers() {
+    const emitters = board.querySelectorAll(".spike-emitter");
+    emitters.forEach(emitter => {
+      // Keep at most a couple of live embers per spike
+      while (emitter.childElementCount >= 3) {
+        emitter.firstElementChild.remove();
+      }
+      const dir = SPIKE_EMBER_DIRS[Math.floor(Math.random() * SPIKE_EMBER_DIRS.length)];
+      const ember = document.createElement("span");
+      ember.className = "spike-particle";
+      ember.style.setProperty("--dx", String(dir.dx));
+      ember.style.setProperty("--dy", String(dir.dy));
+      const cleanup = () => { if (ember.parentNode) ember.remove(); };
+      ember.addEventListener("animationend", cleanup, { once: true });
+      setTimeout(cleanup, 480);
+      emitter.appendChild(ember);
+    });
+  }
+
+  // Ambient spike sparks: short-lived, always deleted
+  setInterval(pulseSpikeEmbers, 520);
+
+  function removePlayerPieces() {
+    board.querySelectorAll(".piece.player").forEach(p => p.remove());
+    playerCellKey = null;
+  }
+
+  function placePlayer(x, y, extraClass = "") {
+    removePlayerPieces();
+    const cell = getCellEl(x, y);
+    if (!cell) return;
+    const cls = extraClass ? `player ${extraClass}` : "player";
+    addPiece(cell, cls);
+    playerCellKey = `${x},${y}`;
+  }
+
+  function addRedirectPiece(cell, dirClass) {
+    const piece = addPiece(cell, dirClass ? `redirect ${dirClass}` : "redirect");
+    const arrows = document.createElement("div");
+    arrows.className = "redirect-arrows";
+    for (let i = 0; i < 3; i++) arrows.appendChild(document.createElement("span"));
+    piece.appendChild(arrows);
+    return piece;
+  }
+
+  function fillTilePieces(cell, tile) {
+    if (tile === "C") addPiece(cell, "coin");
+    else if (tile === "S") {
+      cell.classList.add("spike-cell");
+      addPiece(cell, "spike", true);
+      addPiece(cell, "spike-danger-ring danger-pulse");
+    } else if (tile === "E") {
+      addPiece(cell, coins === totalCoins ? "exit active" : "exit locked");
+    } else if (tile === "A") addPiece(cell, "anchor");
+    else if (tile === "F") addPiece(cell, "fragile");
+    else if (tile === ">") addRedirectPiece(cell, "right");
+    else if (tile === "<") addRedirectPiece(cell, "left");
+    else if (tile === "^") addRedirectPiece(cell, "up");
+    else if (tile === "v") addRedirectPiece(cell, "down");
+    else if (isPortal(tile)) { const p=addPiece(cell,"portal");const c=portalColors[Math.floor(Number(tile)/2)];p.style.background=`radial-gradient(circle, #fff0fa 0%, ${c} 38%, ${c} 72%, #24102f 100%)`;p.style.border=`2px solid ${c}`;p.style.boxShadow=`0 0 14px ${c}`; }
+    else if (isGate(tile)||isOpenGate(tile)) {
+      const p=addPiece(cell,"rainbow-gate"+(isOpenGate(tile)?" gate-open":""));
+      p.style.setProperty("--gate-color",rainbow[Number(tile[1])]);
+      p.append(document.createElement("span"),document.createElement("span"));
+    }
+    else if (isKey(tile)||isGate(tile)||isHazard(tile)||["J","Q","q","T","W","w","B","Z","z"].includes(tile)) {
+      const p=addPiece(cell,"new-mech"); const labels={J:"↶",Q:"↻",q:"↺",T:"◉",B:"▣",W:"≋",w:"",Z:"",z:"▦"};
+      const c=isKey(tile)||isGate(tile)?rainbow[Number(tile[1])]:isHazard(tile)?"#ff2424":tile==="B"?"#e7aa55":tile==="W"||tile==="w"||tile==="T"?"#f472b6":tile==="Z"||tile==="z"?"#38bdf8":"#c084fc";
+      p.style.color=c;p.style.borderColor=c;p.textContent=isKey(tile)?"⚿":isGate(tile)?"▥":isHazard(tile)?"◆":labels[tile];
+      if(["W","z","B"].includes(tile)||isGate(tile))p.classList.add("solid-mech");
+      if(tile==="w"||tile==="Z")p.style.opacity=".2";
+      if(tile==="W")p.classList.add("force-mech");
+      if(isHazard(tile))p.classList.add("danger-pulse", "patrol-enemy");
+      if(isKey(tile)||isGate(tile))p.classList.add("rainbow-object");
+    }
+    else if (tile === "u") addPiece(cell, "oneway");
+    else if (tile === "d") addPiece(cell, "oneway down");
+    else if (tile === "l") addPiece(cell, "oneway left");
+    else if (tile === "r") addPiece(cell, "oneway right");
+  }
+
+  function syncCellContents(x, y) {
+    const cell = getCellEl(x, y);
+    if (!cell) return;
+    const tile = grid[y][x];
+    const isPlayerHere = player.x === x && player.y === y;
+
+    cell.querySelectorAll(":scope > .piece").forEach(p => p.remove());
+    if (tile !== "S") {
+      cell.querySelectorAll(":scope > .spike-emitter").forEach(e => e.remove());
+      cell.classList.remove("spike-cell");
+    }
+
+    cell.classList.toggle("wall", tile === "#");
+    fillTilePieces(cell, tile);
+
+    if (isPlayerHere) {
+      let playerClass = "player";
+      if (shouldPlayPlayerSpawn) playerClass += " player-spawn";
+      if (shouldPlayPlayerDeath) playerClass += " player-dematerialize";
+      addPiece(cell, playerClass);
+      playerCellKey = `${x},${y}`;
+    }
+  }
+
+  function syncExitState() {
+    const exit = findExitPosition();
+    if (!exit) return;
+    const cell = getCellEl(exit.x, exit.y);
+    if (!cell) return;
+    const piece = cell.querySelector(":scope > .piece.exit");
+    if (!piece) {
+      addPiece(cell, coins === totalCoins ? "exit active" : "exit locked");
+      return;
+    }
+    const cls = coins === totalCoins ? "piece exit active" : "piece exit locked";
+    if(piece.className !== cls) piece.className = cls;
+  }
+
+  function syncCoinsFromGrid() {
+    for (let y = 0; y < grid.length; y++) {
+      for (let x = 0; x < grid[y].length; x++) {
+        const cell = getCellEl(x, y);
+        if (!cell) continue;
+        const tile = grid[y][x];
+        const hasCoinPiece = !!cell.querySelector(":scope > .piece.coin");
+        const shouldHaveCoin = tile === "C";
+        if (hasCoinPiece && !shouldHaveCoin) {
+          cell.querySelectorAll(":scope > .piece.coin").forEach(p => p.remove());
+        } else if (!hasCoinPiece && shouldHaveCoin) {
+          addPiece(cell, "coin");
+        }
+        // Fragile walls can be cleared mid-room
+        if (tile !== "F") {
+          cell.querySelectorAll(":scope > .piece.fragile").forEach(p => p.remove());
+        } else if (!cell.querySelector(":scope > .piece.fragile")) {
+          addPiece(cell, "fragile");
+        }
+      }
+    }
+  }
+
+  function boardNeedsRebuild() {
+    return (
+      !cellEls.length ||
+      renderedCols !== grid[0].length ||
+      renderedRows !== grid.length ||
+      cellEls.length !== grid.length * grid[0].length
+    );
+  }
+
+  function buildBoard() {
+    // Full rebuild only when size changes or first paint
+    board.innerHTML = "";
+    cellEls = [];
+    tetherLayer = null;
+    playerCellKey = null;
+    renderedCols = grid[0].length;
+    renderedRows = grid.length;
+
+    board.style.gridTemplateColumns = `repeat(${renderedCols}, 1fr)`;
+    board.style.gridTemplateRows = `repeat(${renderedRows}, 1fr)`;
+
+    for (let y = 0; y < grid.length; y++) {
+      for (let x = 0; x < grid[y].length; x++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.x = String(x);
+        cell.dataset.y = String(y);
+        cellEls.push(cell);
+
+        const tile = grid[y][x];
+        if (tile === "#") cell.classList.add("wall");
+        fillTilePieces(cell, tile);
+        if (player.x === x && player.y === y) {
+          let playerClass = "player";
+          if (shouldPlayPlayerSpawn) playerClass += " player-spawn";
+          if (shouldPlayPlayerDeath) playerClass += " player-dematerialize";
+          addPiece(cell, playerClass);
+          playerCellKey = `${x},${y}`;
+        }
+
+        board.appendChild(cell);
+      }
+    }
+
+    drawEnergyTethers();
+    ensureKeyboardHint();
+  }
+
+  function ensureKeyboardHint() {
+    if (document.getElementById("keyboardFocusHint")) return;
+    const hint = document.createElement("div");
+    hint.id = "keyboardFocusHint";
+    hint.className = "keyboard-focus-hint";
+    hint.textContent = "Click board for keyboard controls";
+    board.appendChild(hint);
+  }
+
+  function updateHud() {
+    coinsEl.textContent = coins;
+    totalCoinsEl.textContent = totalCoins;
+    movesEl.textContent = moves;
+    updateStatsUI();
+  }
+
+  function playSpawnOrDeathFx() {
+    if (shouldPlayPlayerSpawn) {
+      playSfx("spawn");
+      swipeArea.classList.remove("player-spawn-glow");
+      void swipeArea.offsetWidth;
+      swipeArea.classList.add("player-spawn-glow");
+      setTimeout(() => swipeArea.classList.remove("player-spawn-glow"), 680);
+      shouldPlayPlayerSpawn = false;
+    }
+
+    if (shouldPlayPlayerDeath) {
+      triggerPlayerDeathEffects(player.x, player.y);
+      shouldPlayPlayerDeath = false;
+    }
+  }
+
+  // force=true rebuilds the DOM (new level / reset). Otherwise patch in place.
+  function render(force = false) {
+    if (force || boardNeedsRebuild()) {
+      buildBoard();
+    } else {
+      // Patch coins, exit, and player without wiping the board
+      syncExitState();
+
+      const key = `${player.x},${player.y}`;
+      if (playerCellKey !== key || shouldPlayPlayerSpawn || shouldPlayPlayerDeath) {
+        let extra = "";
+        if (shouldPlayPlayerSpawn) extra = "player-spawn";
+        if (shouldPlayPlayerDeath) extra = "player-dematerialize";
+        placePlayer(player.x, player.y, extra);
+      }
+
+      drawEnergyTethers();
+    }
+
+    updateHud();
+    playSpawnOrDeathFx();
+  }
+
+  function getCellCenterPixels(x, y) {
+    const cell = getCellEl(x, y);
+    const boardRect = board.getBoundingClientRect();
+    if (!cell) {
+      const cellW = boardRect.width / Math.max(1, grid[0].length);
+      const cellH = boardRect.height / Math.max(1, grid.length);
+      return {
+        x: cellW * (x + 0.5),
+        y: cellH * (y + 0.5),
+        size: Math.min(cellW, cellH)
+      };
+    }
+    const rect = cell.getBoundingClientRect();
+    return {
+      x: rect.left - boardRect.left + rect.width / 2,
+      y: rect.top - boardRect.top + rect.height / 2,
+      size: Math.min(rect.width, rect.height)
+    };
+  }
+
+  function updateTethersForPlayerVisualPosition(x, y) {
+    const first = getCellCenterPixels(0,0);
+    const last = getCellCenterPixels(grid[0].length-1,grid.length-1);
+    const visualX = (first.x + x*(last.x-first.x)/Math.max(1,grid[0].length-1))*grid[0].length/board.clientWidth;
+    const visualY = (first.y + y*(last.y-first.y)/Math.max(1,grid.length-1))*grid.length/board.clientHeight;
+    const root = tetherLayer || board;
+    root.querySelectorAll(".energy-tether[data-follow-player-endpoint]").forEach(line => {
+      if (line.dataset.followPlayerEndpoint === "start") {
+        line.setAttribute("x1", visualX);
+        line.setAttribute("y1", visualY);
+      } else {
+        line.setAttribute("x2", visualX);
+        line.setAttribute("y2", visualY);
+      }
+    });
+  }
+
+  // Snappy ease-out with a soft landing — starts immediately, eases into the stop
+  function easeOutSlide(t) {
+    const inv = 1 - t;
+    return 1 - inv * inv * inv;
+  }
+
+  // Build animation segments along the real path:
+  // - split on portal teleports (instant)
+  // - split when direction changes (redirector / corner) so we never diagonal-glide
+  function buildSlideSegments(from, pathCells) {
+    const segments = [];
+    if (!pathCells || !pathCells.length) {
+      return [{ from, to: from, teleport: false, cells: 0 }];
+    }
+
+    // Expand to an ordered list of waypoints including start
+    const points = [{ x: from.x, y: from.y, portal: false }];
+    for (const cell of pathCells) {
+      points.push({ x: cell.x, y: cell.y, portal: !!cell.portal, tile: cell.tile });
+    }
+
+    let segStart = 0;
+    for (let i = 1; i < points.length; i++) {
+      const prev = points[i - 1];
+      const cur = points[i];
+
+      // Portal hop: close any open run, then instant teleport segment
+      if (cur.portal) {
+        if (i - 1 > segStart) {
+          segments.push({
+            from: { x: points[segStart].x, y: points[segStart].y },
+            to: { x: prev.x, y: prev.y },
+            teleport: false,
+            cells: i - 1 - segStart
+          });
+        }
+        segments.push({
+          from: { x: prev.x, y: prev.y },
+          to: { x: cur.x, y: cur.y },
+          teleport: true,
+          color: portalColors[Math.floor(Number(cur.tile)/2)],
+          cells: 0
+        });
+        segStart = i;
+        continue;
+      }
+
+      // Direction change between prev→cur and cur→next (redirect)
+      if (i + 1 < points.length && !points[i + 1].portal) {
+        const next = points[i + 1];
+        const dx1 = cur.x - prev.x;
+        const dy1 = cur.y - prev.y;
+        const dx2 = next.x - cur.x;
+        const dy2 = next.y - cur.y;
+        if (dx1 !== dx2 || dy1 !== dy2) {
+          segments.push({
+            from: { x: points[segStart].x, y: points[segStart].y },
+            to: { x: cur.x, y: cur.y },
+            teleport: false,
+            cells: i - segStart
+          });
+          segStart = i;
+        }
+      }
+    }
+
+    // Final run
+    if (segStart < points.length - 1) {
+      const last = points[points.length - 1];
+      segments.push({
+        from: { x: points[segStart].x, y: points[segStart].y },
+        to: { x: last.x, y: last.y },
+        teleport: false,
+        cells: points.length - 1 - segStart
+      });
+    }
+
+    if (!segments.length) {
+      const last = pathCells[pathCells.length - 1];
+      segments.push({ from, to: { x: last.x, y: last.y }, teleport: false, cells: pathCells.length });
+    }
+    return segments;
+  }
+
+  function animatePlayerSlide(from, to, distance = 1, pathCells = null) {
+    return new Promise(resolve => {
+      const segments = pathCells && pathCells.length
+        ? buildSlideSegments(from, pathCells)
+        : [{ from, to, teleport: false, cells: distance }];
+
+      const origin = getCellCenterPixels(from.x, from.y);
+      const overlay = document.createElement("div");
+      overlay.className = "slide-player-overlay";
+      const size = Math.max(10, origin.size * 0.54);
+      overlay.style.width = `${size}px`;
+      overlay.style.height = `${size}px`;
+      overlay.style.transform = `translate3d(${origin.x}px, ${origin.y}px, 0) translate(-50%, -50%)`;
+      board.classList.add("player-sliding");
+      board.appendChild(overlay);
+      updateTethersForPlayerVisualPosition(from.x, from.y);
+
+      let segIndex = 0;
+      let trailColor = null, lastTrail = null;
+
+      function playSegment() {
+        if (segIndex >= segments.length) {
+          updateTethersForPlayerVisualPosition(to.x, to.y);
+          overlay.remove();
+          resolve();
+          return;
+        }
+
+        const seg = segments[segIndex++];
+        const start = getCellCenterPixels(seg.from.x, seg.from.y);
+        const end = getCellCenterPixels(seg.to.x, seg.to.y);
+
+        if (seg.teleport) {
+          trailColor = seg.color; lastTrail = null;
+          // Snap through the portal — no diagonal glide
+          overlay.style.transition = "none";
+          overlay.style.filter = "brightness(1.6)";
+          overlay.style.transform = `translate3d(${end.x}px, ${end.y}px, 0) translate(-50%, -50%)`;
+          updateTethersForPlayerVisualPosition(seg.to.x, seg.to.y);
+          setTimeout(() => {
+            overlay.style.filter = "brightness(1)";
+            playSegment();
+          }, 45);
+          return;
+        }
+
+        const cells = Math.max(1, seg.cells || 1);
+        const duration = Math.max(70, Math.min(280, 55 + cells * 28));
+        const startedAt = performance.now();
+        let lastTetherUpdate = 0;
+
+        function step(now) {
+          const rawProgress = Math.min(1, (now - startedAt) / duration);
+          const eased = easeOutSlide(rawProgress);
+          const pixelX = start.x + (end.x - start.x) * eased;
+          const pixelY = start.y + (end.y - start.y) * eased;
+          const gridX = seg.from.x + (seg.to.x - seg.from.x) * eased;
+          const gridY = seg.from.y + (seg.to.y - seg.from.y) * eased;
+
+          overlay.style.transform = `translate3d(${pixelX}px, ${pixelY}px, 0) translate(-50%, -50%)`;
+          if (trailColor) {
+            const prior = lastTrail || start;
+            const length = Math.hypot(pixelX-prior.x,pixelY-prior.y);
+            if(length >= 3 || (rawProgress >= 1 && length > 0)) {
+              const trail=document.createElement('div'); trail.className='portal-trail';
+              Object.assign(trail.style,{left:`${prior.x}px`,top:`${prior.y}px`,width:`${length+2}px`,height:`${size*.35}px`,background:trailColor,boxShadow:`0 0 10px ${trailColor}`,transform:`translateY(-50%) rotate(${Math.atan2(pixelY-prior.y,pixelX-prior.x)}rad)`});
+              board.appendChild(trail); setTimeout(()=>trail.remove(),650); lastTrail={x:pixelX,y:pixelY};
+            }
+          }
+          const midBoost = rawProgress > 0.12 && rawProgress < 0.88
+            ? 1 + 0.22 * Math.sin(Math.PI * ((rawProgress - 0.12) / 0.76))
+            : 1;
+          overlay.style.filter = `brightness(${midBoost.toFixed(3)})`;
+
+          if (now - lastTetherUpdate >= 0 || rawProgress >= 1) {
+            updateTethersForPlayerVisualPosition(gridX, gridY);
+            lastTetherUpdate = now;
+          }
+
+          if (rawProgress < 1) {
+            requestAnimationFrame(step);
+          } else {
+            playSegment();
+          }
+        }
+
+        requestAnimationFrame(step);
+      }
+
+      playSegment();
+    });
+  }
+
+  function triggerWallShake() {
+    // Avoid restarting mid-animation (causes visible jitter)
+    if (swipeArea.classList.contains("wall-shake")) return;
+    swipeArea.classList.add("wall-shake");
+    setTimeout(() => swipeArea.classList.remove("wall-shake"), 160);
+  }
+
+  function triggerFragileShatter(x, y) {
+    playSfx("shatter");
+    triggerWallShake();
+    const burst = document.createElement("div");
+    burst.className = "fragile-shatter";
+    burst.style.left = `${((x + 0.5) / grid[0].length) * 100}%`;
+    burst.style.top = `${((y + 0.5) / grid.length) * 100}%`;
+    for (let i = 0; i < 6; i++) burst.appendChild(document.createElement("span"));
+    board.appendChild(burst);
+    const remove = () => { if (burst.parentNode) burst.remove(); };
+    burst.addEventListener("animationend", remove, { once: true });
+    setTimeout(remove, 360);
+  }
+
+  function triggerCoinCollectEffects(x, y) {
+    playSfx("coin");
+    const flash = document.createElement("div");
+    flash.className = "coin-screen-flash";
+    document.body.appendChild(flash);
+    const removeFlash = () => { if (flash.parentNode) flash.remove(); };
+    flash.addEventListener("animationend", removeFlash, { once: true });
+    setTimeout(removeFlash, 180);
+
+    swipeArea.classList.remove("coin-glow");
+    void swipeArea.offsetWidth;
+    swipeArea.classList.add("coin-glow");
+    setTimeout(() => swipeArea.classList.remove("coin-glow"), 200);
+
+    const burst = document.createElement("div");
+    burst.className = "coin-burst";
+    burst.style.left = `${((x + 0.5) / grid[0].length) * 100}%`;
+    burst.style.top = `${((y + 0.5) / grid.length) * 100}%`;
+    board.appendChild(burst);
+    const removeBurst = () => { if (burst.parentNode) burst.remove(); };
+    burst.addEventListener("animationend", removeBurst, { once: true });
+    setTimeout(removeBurst, 240);
+  }
+
+  function triggerCollectedCoinEffects(collectedPositions) {
+    collectedPositions.forEach((pos, index) => {
+      setTimeout(() => triggerCoinCollectEffects(pos.x, pos.y), index * 50);
+    });
+  }
+
+  function triggerPlayerDeathEffects(x, y) {
+    playSfx("death");
+    swipeArea.classList.remove("player-death-glow");
+    void swipeArea.offsetWidth;
+    swipeArea.classList.add("player-death-glow");
+    setTimeout(() => swipeArea.classList.remove("player-death-glow"), 400);
+
+    const burst = document.createElement("div");
+    burst.className = "player-death-burst";
+    burst.style.left = `${((x + 0.5) / grid[0].length) * 100}%`;
+    burst.style.top = `${((y + 0.5) / grid.length) * 100}%`;
+    for (let i = 0; i < 10; i++) {
+      burst.appendChild(document.createElement("span"));
+    }
+    board.appendChild(burst);
+    const removeBurst = () => { if (burst.parentNode) burst.remove(); };
+    // Remove as soon as the last staggered particle would finish (~380ms + 225ms delay)
+    setTimeout(removeBurst, 650);
+  }
+
+  function triggerPlayerDeathScreenFlash() {
+    playSfx("flashFade");
+    const flash = document.createElement("div");
+    flash.className = "player-death-screen-flash";
+    document.body.appendChild(flash);
+    const removeFlash = () => { if (flash.parentNode) flash.remove(); };
+    flash.addEventListener("animationend", removeFlash, { once: true });
+    setTimeout(removeFlash, 400);
+  }
+
+  function autoResetAfterDeath() {
+    triggerPlayerDeathScreenFlash();
+    resetLevel(false, "Room restored. Try again.");
+  }
+
+  function buildLiveCoinMap() {
+    const coinMap = new Map();
+    for (let y = 0; y < grid.length; y++) {
+      for (let x = 0; x < grid[y].length; x++) {
+        if (grid[y][x] === "C") coinMap.set(keyOf(x, y), coinMap.size);
+      }
+    }
+    return coinMap;
+  }
+
+  function dirNameFromDelta(dx, dy) {
+    if (dx === 1) return "R";
+    if (dx === -1) return "L";
+    if (dy === 1) return "D";
+    if (dy === -1) return "U";
+    return "R";
+  }
+
+  async function slide(dx, dy) {
+    if (gameOver || isSliding) return;
+
+    const startPos = { ...player };
+    const dirName = dirNameFromDelta(dx, dy);
+    const coinMap = buildLiveCoinMap();
+    // broken fragile walls already cleared to "." on grid, so empty broken set
+    const result = simulateSlide(
+      grid,
+      { x: player.x, y: player.y, mask: 0, broken: [] },
+      dirName,
+      coinMap
+    );
+
+    if (!result) {
+      messageEl.textContent = "Wall!";
+      triggerWallShake();
+      return;
+    }
+
+    const nextX = result.x;
+    const nextY = result.y;
+    const hitSpike = result.hitSpike;
+    const reachedExit = result.reachedExit;
+    const collectedCoinsThisSlide = result.collected || [];
+    const distance = Math.max(1, result.distance || 1);
+
+    isSliding = true;
+    playSfx("slide");
+    const slidePromise = animatePlayerSlide(
+      startPos,
+      { x: nextX, y: nextY },
+      distance,
+      result.pathCells || null
+    );
+
+    const slideDuration = Math.max(90, Math.min(400, 55 + distance * 28));
+    collectedCoinsThisSlide.forEach(pos => {
+      const delay = Math.max(20, Math.min(slideDuration - 30, (pos.step / Math.max(distance, 1)) * slideDuration - 20));
+      setTimeout(() => triggerCoinCollectEffects(pos.x, pos.y), delay);
+    });
+
+    // Commit the accepted turn immediately; animations run concurrently.
+    const previousGrid = grid;
+    // Board-level overlays are not clipped by the source cell.
+    const enemyOverlays = (result.hazardMoves || []).map(h => {
+      const piece = getCellEl(h.x,h.y)?.querySelector('.patrol-enemy');
+      if (!piece) return null;
+      const a = getCellCenterPixels(h.x,h.y), b = getCellCenterPixels(h.nx,h.ny);
+      const overlay = document.createElement('div');
+      Object.assign(overlay.style,{position:'absolute',left:`${a.x-a.size/2}px`,top:`${a.y-a.size/2}px`,width:`${a.size}px`,height:`${a.size}px`,zIndex:'8',pointerEvents:'none',overflow:'visible'});
+      overlay.appendChild(piece.cloneNode(true));
+      board.appendChild(overlay);
+      return {h,overlay,a,b};
+    }).filter(Boolean);
+
+    grid = result.board;
+    const coinsBeforeSlide = coins;
+    for (const pos of collectedCoinsThisSlide) {
+      if (true) {
+        grid[pos.y][pos.x] = ".";
+        coins++;
+        lifetimeStats.coinsCollected++;
+      }
+    }
+    if (result.brokenThisSlide?.length) messageEl.textContent = "Fragile wall shattered.";
+    if (collectedCoinsThisSlide.length) saveStats();
+    if (coinsBeforeSlide < totalCoins && coins === totalCoins) playSfx("doorIgnite");
+
+    player = { x: nextX, y: nextY };
+    moves++;
+    addMoveStat();
+
+    // Patch only changed tiles; keep ambient effects and particles alive.
+    for (let y=0;y<grid.length;y++) for(let x=0;x<grid[y].length;x++) {
+      if(previousGrid[y][x]!==grid[y][x]) {
+        const gate=getCellEl(x,y)?.querySelector('.rainbow-gate');
+        if(isGate(previousGrid[y][x]) && isOpenGate(grid[y][x]) && gate) gate.classList.add('gate-open');
+        else syncCellContents(x,y);
+      }
+    }
+    drawEnergyTethers();
+    syncExitState();
+    updateHud();
+    for (const pos of result.brokenThisSlide || []) triggerFragileShatter(pos.x,pos.y);
+    const enemyPromise = Promise.all(enemyOverlays.map(async ({h,overlay,a,b}) => {
+      const destination = getCellEl(h.nx,h.ny)?.querySelector('.patrol-enemy');
+      if(destination) destination.style.visibility='hidden';
+      try {
+        await overlay.animate([{transform:'translate(0,0)'},{transform:`translate(${b.x-a.x}px,${b.y-a.y}px)`}],{duration:180,easing:'ease-in-out',fill:'forwards'}).finished;
+      } catch (_) {} finally {
+        if(destination) destination.style.visibility='';
+        overlay.remove();
+      }
+    }));
+    await slidePromise;
+    placePlayer(player.x,player.y);
+    board.classList.remove("player-sliding");
+    await enemyPromise;
+    isSliding = false;
+
+    if (hitSpike) {
+      lifetimeStats.deaths++;
+      saveStats();
+      gameOver = true;
+      shouldPlayPlayerDeath = true;
+      messageEl.textContent = "You hit spikes! Dematerializing...";
+      render(false);
+      board.classList.remove("player-sliding");
+      if (deathResetTimer) clearTimeout(deathResetTimer);
+      deathResetTimer = setTimeout(() => {
+        deathResetTimer = null;
+        autoResetAfterDeath();
+      }, 720);
+      return;
+    }
+
+    // Exit only stops when all coins are in — simulator already gated that
+    if (reachedExit && coins === totalCoins) {
+      winLevel();
+      return;
+    }
+
+    if (!(result.brokenThisSlide && result.brokenThisSlide.length)) {
+      messageEl.textContent = collectedCoinsThisSlide.length ? "Coin collected." : "Good slide.";
+    }
+    render(false);
+    board.classList.remove("player-sliding");
+  }
+
+  function winLevel() {
+    board.classList.add("player-entering-door");
+    playSfx("enterDoor");
+    setTimeout(() => playSfx("flashFade"), 140);
+    gameOver = true;
+    lifetimeStats.levelsCompleted++;
+    lifetimeStats.successes++;
+    saveStats();
+    updateStatsUI();
+    messageEl.textContent = "Exit reached. Entering the next region path...";
+
+    if (levelTransitionEl) {
+      levelTransitionEl.style.background = getComputedStyle(document.documentElement).getPropertyValue("--coin").trim() || "var(--coin)";
+      // Force reflow so the opacity transition always plays
+      void levelTransitionEl.offsetWidth;
+      levelTransitionEl.classList.add("show");
+    }
+
+    // Hold the flash long enough for the fade-in, then swap the room and fade out
+    setTimeout(() => {
+      levelNumber++;
+      newLevel();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (levelTransitionEl) levelTransitionEl.classList.remove("show");
+        });
+      });
+    }, 640);
+  }
+
+  function resetLevel(countRestart = true, customMessage = null) {
+    if (deathResetTimer) {
+      clearTimeout(deathResetTimer);
+      deathResetTimer = null;
+    }
+    if (countRestart) {
+      playSfx("reset");
+      lifetimeStats.restartsUsed++;
+      saveStats();
+    }
+    grid = cloneGrid(originalGrid);
+    player = { ...startPlayer };
+    coins = 0;
+    moves = 0;
+    gameOver = false;
+    shouldPlayPlayerDeath = false;
+    shouldPlayPlayerSpawn = true;
+    messageEl.textContent = customMessage || `${currentLevelName} reset. This ${currentRoomSize}x${currentRoomSize} board is solvable.`;
+    render(true); // full rebuild restores coins/spikes/exit cleanly
+    saveGame();
+  }
+
+
+  const SKIP_CONFIRM_LINES = [
+    "Are you sure you want to give up already?",
+    "This level isn't even fighting back.",
+    "You just got here.",
+    "The exit believes in you. Weird, but true.",
+    "Those coins worked hard to be collected.",
+    "The level generator is taking this personally.",
+    "You haven't even exhausted all your bad ideas yet.",
+    "Giving up so soon? Interesting strategy.",
+    "The maze would like a second opinion.",
+    "A nearby tutorial level is watching.",
+    "Current emergency status: not an emergency."
+  ];
+
+  // Top-right Gallery Critic: tutorial, mechanic intros, periodic insults, skip jabs
+  const HECKLER_LINES = [
+    "I've seen furniture solve this faster.",
+    "Are you sliding or just vibrating in place?",
+    "That route had potential. You did not.",
+    "Bold of you to treat a solvable room like modern art.",
+    "The spikes aren't even trying and they're still ahead.",
+    "If hesitation were a high score, you'd be legendary.",
+    "You move like the board owes you an apology.",
+    "Collecting dust instead of coins again?",
+    "Somewhere a tutorial level just rolled its eyes.",
+    "That was a creative interpretation of 'progress'.",
+    "The exit is still hoping you'll notice it exists.",
+    "Your strategy is mostly hope and diagonal thinking.",
+    "I've watched paint dry with more momentum.",
+    "Is the plan to outlast the maze by aging?",
+    "You and efficient pathfinding should meet sometime.",
+    "Even the walls look embarrassed for you.",
+    "Nice slide. Into nothing useful.",
+    "The coins filed a missing-person report.",
+    "At this pace the region will expire before you do.",
+    "You're not stuck. You're just rehearsing being stuck."
+  ];
+
+  const HECKLER_SKIP_LINES = [
+    "Skipping already? Consistency is a talent.",
+    "The emergency skip button appreciates the business.",
+    "You abandoned a room that never raised its voice.",
+    "Fleeing the puzzle: classic speedrun category.",
+    "The next level just lowered its expectations.",
+    "Retreat noted. Bravery remains on back order.",
+    "You didn't lose — you simply refused to continue existing here.",
+    "The generator worked overtime so you could bounce.",
+    "Another room joins the 'almost met you' club.",
+    "Skipping: the only move you land on the first try."
+  ];
+
+  const TUTORIAL_LINES = [
+    "Welcome. Swipe or use arrows — you slide until something stops you. Walls count. So do poor decisions.",
+    "Yellow coins: collect every one. The exit stays dark until you do. Yes, all of them.",
+    "Red spikes end the attempt. You'll respawn. The maze will remember.",
+    "Reset restores the room. Emergency Skip is for when courage expires. I'll be watching either way."
+  ];
+
+  const hecklerBackdrop = document.getElementById("hecklerBackdrop");
+  const hecklerHint = document.getElementById("hecklerHint");
+
+  let hecklerHideTimer = null;
+  let hecklerPeriodicTimer = null;
+  let hecklerQueue = [];
+  let hecklerBusy = false;
+  let hecklerModalActive = false;
+  let lastHecklerLine = "";
+  let tutorialSeen = false;
+  try {
+    tutorialSeen = localStorage.getItem("pulseSlideTutorialSeen") === "1";
+  } catch {}
+
+  function pickHecklerLine(pool) {
+    if (!pool.length) return "";
+    let line = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1) {
+      let guard = 0;
+      while (line === lastHecklerLine && guard++ < 8) {
+        line = pool[Math.floor(Math.random() * pool.length)];
+      }
+    }
+    lastHecklerLine = line;
+    return line;
+  }
+
+  function isExplainKind(kind) {
+    return kind === "tutorial" || kind === "unlock";
+  }
+
+  function setHecklerLabel(kind) {
+    const label = hecklerBox && hecklerBox.querySelector(".heckler-label");
+    if (!label) return;
+    if (kind === "tutorial") label.textContent = "Orientation";
+    else if (kind === "unlock") label.textContent = "New Device";
+    else label.textContent = "Gallery Critic";
+  }
+
+  function setHecklerModal(active) {
+    hecklerModalActive = !!active;
+    if (hecklerBox) hecklerBox.classList.toggle("modal", hecklerModalActive);
+    if (hecklerBackdrop) hecklerBackdrop.classList.toggle("show", hecklerModalActive);
+    // Lock gameplay while explaining
+    if (hecklerModalActive) {
+      isSliding = true; // reuse gate so slide() early-returns
+    } else if (!gameOver) {
+      // Only clear if we aren't mid real slide animation
+      // isSliding is also used during real slides; modal only opens when not sliding
+      isSliding = false;
+    }
+  }
+
+  function dismissHecklerModal() {
+    if (!hecklerModalActive) return;
+    if (hecklerHideTimer) {
+      clearTimeout(hecklerHideTimer);
+      hecklerHideTimer = null;
+    }
+    if (hecklerBox) {
+      hecklerBox.classList.remove("show", "modal");
+      if (hecklerText) hecklerText.classList.remove("scrolling");
+    }
+    if (hecklerBackdrop) hecklerBackdrop.classList.remove("show");
+    hecklerModalActive = false;
+    hecklerBusy = false;
+    if (!gameOver) isSliding = false;
+    setTimeout(drainHecklerQueue, 280);
+  }
+
+  function showHecklerNow(message, holdMs = 5200, kind = "insult") {
+    if (!hecklerBox || !hecklerText || !message) {
+      hecklerBusy = false;
+      drainHecklerQueue();
+      return;
+    }
+    if (hecklerHideTimer) {
+      clearTimeout(hecklerHideTimer);
+      hecklerHideTimer = null;
+    }
+
+    const explain = isExplainKind(kind);
+    setHecklerLabel(kind);
+    setHecklerModal(explain);
+    hecklerBusy = true;
+
+    if (hecklerHint) {
+      hecklerHint.textContent = explain ? "Tap to continue" : "";
+    }
+
+    hecklerText.classList.remove("scrolling");
+    hecklerText.textContent = message;
+    void hecklerText.offsetWidth;
+    hecklerText.classList.add("scrolling");
+    hecklerBox.classList.add("show");
+
+    if (explain) {
+      // Wait for player tap — no auto-dismiss
+      return;
+    }
+
+    hecklerHideTimer = setTimeout(() => {
+      hecklerBox.classList.remove("show");
+      hecklerText.classList.remove("scrolling");
+      hecklerHideTimer = null;
+      hecklerBusy = false;
+      setTimeout(drainHecklerQueue, 450);
+    }, holdMs);
+  }
+
+  function drainHecklerQueue() {
+    if (hecklerBusy || hecklerModalActive || !hecklerQueue.length) return;
+    const next = hecklerQueue.shift();
+    showHecklerNow(next.message, next.holdMs, next.kind);
+  }
+
+  function enqueueHeckler(message, holdMs = 5600, kind = "insult", priority = false) {
+    if (!message) return;
+    const item = { message, holdMs, kind };
+    if (priority) hecklerQueue.unshift(item);
+    else hecklerQueue.push(item);
+    if (!hecklerBusy && !hecklerModalActive) drainHecklerQueue();
+  }
+
+  function showHeckler(message, holdMs = 5200, kind = "insult") {
+    enqueueHeckler(message, holdMs, kind, false);
+  }
+
+  function hecklePeriodic() {
+    if (hecklerBusy || hecklerModalActive || hecklerQueue.length) return;
+    if (!tutorialSeen) return;
+    showHeckler(pickHecklerLine(HECKLER_LINES), 5500, "insult");
+  }
+
+  function heckleOnSkip() {
+    enqueueHeckler(pickHecklerLine(HECKLER_SKIP_LINES), 5600, "insult", true);
+  }
+
+  function runTutorialHeckles() {
+    if (tutorialSeen) return;
+    tutorialSeen = true;
+    try {
+      localStorage.setItem("pulseSlideTutorialSeen", "1");
+    } catch {}
+    TUTORIAL_LINES.forEach(line => {
+      enqueueHeckler(line, 0, "tutorial", false);
+    });
+  }
+
+  function heckleMechanicUnlock(mechanic) {
+    if (!mechanic) return;
+    const line = mechanic.heckle || mechanic.intro;
+    enqueueHeckler(line, 0, "unlock", true);
+  }
+
+  function scheduleNextHeckle() {
+    if (hecklerPeriodicTimer) clearTimeout(hecklerPeriodicTimer);
+    const delay = 16000 + Math.floor(Math.random() * 18000);
+    hecklerPeriodicTimer = setTimeout(() => {
+      hecklePeriodic();
+      scheduleNextHeckle();
+    }, delay);
+  }
+
+  // Tap-to-continue only during tutorial / unlock explanations
+  function onHecklerAdvance(e) {
+    if (!hecklerModalActive) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dismissHecklerModal();
+  }
+
+  if (hecklerBackdrop) {
+    hecklerBackdrop.addEventListener("pointerdown", onHecklerAdvance);
+  }
+  if (hecklerBox) {
+    hecklerBox.addEventListener("pointerdown", e => {
+      if (hecklerModalActive) onHecklerAdvance(e);
+    });
+  }
+  window.addEventListener("keydown", e => {
+    if (!hecklerModalActive) return;
+    if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
+      e.preventDefault();
+      dismissHecklerModal();
+    }
+  }, true);
+
+  function requestSkip() {
+    if (gameOver || hecklerModalActive) return;
+    skipModalText.textContent = pick(SKIP_CONFIRM_LINES);
+    skipModalLevelName.textContent = currentLevelName;
+    skipModal.classList.add("show");
+  }
+
+  function closeSkipModal() {
+    skipModal.classList.remove("show");
+  }
+
+  function skipLevel() {
+    closeSkipModal();
+    const abandonedName = currentLevelName;
+    const abandonedThemeIndex = getThemeIndex();
+    const shame = generateShameMessage(abandonedThemeIndex);
+    lifetimeStats.emergencySkips++;
+    saveStats();
+    levelNumber++;
+    newLevel();
+    messageEl.textContent = `You abandoned ${abandonedName}. ${shame}`;
+    updateStatsUI();
+    saveGame();
+    heckleOnSkip();
+  }
+
+  // Tutorial first, then occasional insults
+  setTimeout(() => {
+    runTutorialHeckles();
+    scheduleNextHeckle();
+  }, 1200);
+
+
+  document.querySelectorAll("button").forEach(button => {
+    if (button.classList.contains("reset-button")) return;
+    button.addEventListener("click", () => playSfx("button"));
+  });
+
+  newRunButton.addEventListener("click", startNewRun);
+
+  skipCancelButton.addEventListener("click", () => {
+    closeSkipModal();
+    messageEl.textContent = "That's the spirit. The level got nervous.";
+  });
+
+  skipConfirmButton.addEventListener("click", skipLevel);
+
+  skipModal.addEventListener("click", e => {
+    if (e.target === skipModal) closeSkipModal();
+  });
+
+  copySeedButton.addEventListener("click", async () => {
+    if (!currentSeed) return;
+    try {
+      await navigator.clipboard.writeText(currentSeed);
+      copySeedButton.textContent = "Copied!";
+      messageEl.textContent = `Copied seed ${currentSeed}.`;
+      setTimeout(() => copySeedButton.textContent = "Copy", 900);
+    } catch {
+      const temp = document.createElement("textarea");
+      temp.value = currentSeed;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      temp.remove();
+      copySeedButton.textContent = "Copied!";
+      messageEl.textContent = `Copied seed ${currentSeed}.`;
+      setTimeout(() => copySeedButton.textContent = "Copy", 900);
+    }
+  });
+
+
+
+  loadSeedButton.addEventListener("click", () => {
+    const seed = (seedInputEl.value || "").trim().toUpperCase();
+    if (!seed) {
+      messageEl.textContent = "Enter a seed first.";
+      return;
+    }
+    if (seed !== "TEST" && !/^[A-Z]{2}(?:-[A-Z0-9]{4}){3}$/.test(seed)) {
+      messageEl.textContent = "Invalid seed format. Try something like AR-7F4A-K2D9-P8LM.";
+      return;
+    }
+    newLevel(seed);
+    document.getElementById("compactDrawer")?.classList.remove("open");
+    messageEl.textContent = `Loaded seed ${seed}.`;
+  });
+
+  seedInputEl.addEventListener("keydown", e => {
+    if (e.key === "Enter") loadSeedButton.click();
+  });
+
+  helpToggle.addEventListener("click", () => {
+    helpPanel.classList.toggle("open");
+    helpArrow.textContent = helpPanel.classList.contains("open") ? "▴" : "▾";
+  });
+
+  statsToggle.addEventListener("click", () => {
+    statsPanel.classList.toggle("open");
+    statsArrow.textContent = statsPanel.classList.contains("open") ? "▴" : "▾";
+  });
+
+  let startX = 0;
+  let startY = 0;
+  let lastSwipeAt = 0;
+  // Prefer Pointer Events; skip legacy touch handlers when the browser already maps touch → pointer
+  const preferPointer = typeof window.PointerEvent === "function";
+
+  if (!preferPointer) {
+    swipeArea.addEventListener("touchstart", e => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+
+    swipeArea.addEventListener("touchend", e => {
+      const endX = e.changedTouches[0].clientX;
+      const endY = e.changedTouches[0].clientY;
+      handleSwipe(endX - startX, endY - startY);
+    }, { passive: true });
+  }
+
+  swipeArea.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    startX = e.clientX;
+    startY = e.clientY;
+  });
+
+  swipeArea.addEventListener("pointerup", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    handleSwipe(e.clientX - startX, e.clientY - startY);
+  });
+
+  function handleSwipe(diffX, diffY) {
+    const threshold = 24;
+    if (Math.abs(diffX) < threshold && Math.abs(diffY) < threshold) return;
+
+    // Debounce dual-firing (touch + pointer) and rapid repeats
+    const now = performance.now();
+    if (now - lastSwipeAt < 80) return;
+    lastSwipeAt = now;
+
+    if (Math.abs(diffX) > Math.abs(diffY)) {
+      slide(diffX > 0 ? 1 : -1, 0);
+    } else {
+      slide(0, diffY > 0 ? 1 : -1);
+    }
+  }
+
+  window.addEventListener("keydown", e => {
+    if (e.target.matches?.("input, textarea, select")) return;
+    if (e.key === "ArrowUp") slide(0, -1);
+    if (e.key === "ArrowDown") slide(0, 1);
+    if (e.key === "ArrowLeft") slide(-1, 0);
+    if (e.key === "ArrowRight") slide(1, 0);
+    if (e.key.toLowerCase() === "r") resetLevel();
+    if (e.key === "Escape") closeSkipModal();
+    if (e.key.toLowerCase() === "s") requestSkip();
+  });
+
+  const savedGame = loadGameSave();
+  if (savedGame && savedGame.currentSeed) {
+    levelNumber = Number(savedGame.levelNumber) || 1;
+    lifetimeStats = { ...defaultStats, ...(savedGame.lifetimeStats || loadStats()) };
+    newLevel(String(savedGame.currentSeed), {
+      roomSize: Number(savedGame.currentRoomSize) || null,
+      skipSave: true
+    });
+    messageEl.textContent = `${currentLevelName} restored. Keep sliding.`;
+    saveGame();
+  } else {
+    newLevel();
+  }
+</script>
+
+
+<div class="bottom-game-controls" id="bottomGameControls">
+  <button class="reset-button" onclick="resetLevel()" type="button">↻ Reset</button>
+  <button class="skip-button" onclick="requestSkip()" type="button">Skip</button>
+</div>
+
+<button id="compactMenuBtn" class="compact-menu-btn">⚙️ Menu</button>
+<div id="compactDrawer" class="compact-drawer"></div>
+<script id="keyboard-focus-script">
+(function(){
+  let keyboardControlsActive = false;
+
+  function isDesktopKeyboardMode(){
+    return window.innerWidth >= 900;
+  }
+
+  function setKeyboardControlsActive(active){
+    keyboardControlsActive = !!active && isDesktopKeyboardMode();
+    const wrap = document.getElementById("swipeArea");
+    if(wrap) wrap.classList.toggle("keyboard-active", keyboardControlsActive);
+  }
+
+  window.addEventListener("load", () => {
+    const wrap = document.getElementById("swipeArea");
+    const board = document.getElementById("board");
+    if(!wrap || !board) return;
+
+    if(!document.getElementById("keyboardFocusHint")){
+      const hint = document.createElement("div");
+      hint.id = "keyboardFocusHint";
+      hint.className = "keyboard-focus-hint";
+      hint.textContent = "Click board for keyboard controls";
+      board.appendChild(hint);
+    }
+
+    wrap.addEventListener("pointerdown", () => {
+      setKeyboardControlsActive(true);
+    });
+
+    document.addEventListener("pointerdown", (e) => {
+      if(!wrap.contains(e.target)) setKeyboardControlsActive(false);
+    }, true);
+
+    window.addEventListener("resize", () => {
+      if(!isDesktopKeyboardMode()) setKeyboardControlsActive(false);
+    });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target.matches?.("input, textarea, select")) return;
+    const movementKeys = ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D"];
+    if(!movementKeys.includes(e.key)) return;
+
+    if(isDesktopKeyboardMode() && !keyboardControlsActive) {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if(e.key === "ArrowUp" || e.key === "w" || e.key === "W") slide(0, -1);
+    if(e.key === "ArrowDown" || e.key === "s" || e.key === "S") slide(0, 1);
+    if(e.key === "ArrowLeft" || e.key === "a" || e.key === "A") slide(-1, 0);
+    if(e.key === "ArrowRight" || e.key === "d" || e.key === "D") slide(1, 0);
+  }, true);
+})();
+</script>
+
+
+<script id="compact-menu-clean-script">
+(function(){
+  function setupCompactMenu(){
+    const app = document.querySelector(".app");
+    const drawer = document.getElementById("compactDrawer");
+    const menuBtn = document.getElementById("compactMenuBtn");
+    if(!app || !drawer || !menuBtn) return;
+
+    const stats = document.getElementById("statsPanel");
+    const audio = document.getElementById("audioPanel");
+    const seed = document.querySelector(".seed-panel");
+    const help = document.getElementById("helpPanel");
+
+    function movePanels(){
+      const mobile = window.innerWidth < 900;
+      if(mobile){
+        [stats, audio, seed, help].forEach(el => {
+          if(el && el.parentElement !== drawer) drawer.appendChild(el);
+        });
+      } else {
+        const boardWrap = document.getElementById("swipeArea");
+        if(stats && stats.parentElement !== app) app.insertBefore(stats, boardWrap);
+        const skip = document.querySelector(".app > .skip-button");
+        if(seed && seed.parentElement !== app) app.insertBefore(seed, audio && audio.parentElement === app ? audio : (skip ? skip.nextSibling : null));
+        if(audio && audio.parentElement !== app) app.insertBefore(audio, help && help.parentElement === app ? help : null);
+        if(help && help.parentElement !== app) app.appendChild(help);
+        drawer.classList.remove("open");
+      }
+    }
+
+    menuBtn.onclick = () => drawer.classList.toggle("open");
+    window.addEventListener("resize", movePanels);
+    movePanels();
+  }
+
+  window.addEventListener("load", () => {
+    setTimeout(setupCompactMenu, 0);
+    setTimeout(setupCompactMenu, 80);
+  });
+})();
+</script>
+
+
+<script id="mobile-feedback-restore-script">
+(function(){
+  function setMsg(text){
+    const el = document.getElementById("message");
+    if(el) el.textContent = text;
+  }
+
+  const originalSlide = window.slide;
+  if(typeof originalSlide === "function" && !window.__pulseSlideFeedbackPatched){
+    window.__pulseSlideFeedbackPatched = true;
+    window.slide = function(dx, dy){
+      const beforeX = window.player && typeof window.player.x === "number" ? window.player.x : null;
+      const beforeY = window.player && typeof window.player.y === "number" ? window.player.y : null;
+      const beforeMoves = typeof window.moves === "number" ? window.moves : null;
+
+      const result = originalSlide.apply(this, arguments);
+
+      setTimeout(() => {
+        const afterMoves = typeof window.moves === "number" ? window.moves : null;
+        const movedByMoveCount = beforeMoves !== null && afterMoves !== null && afterMoves > beforeMoves;
+        const sameSpot = window.player && beforeX !== null && beforeY !== null && window.player.x === beforeX && window.player.y === beforeY;
+
+        if(!window.gameOver){
+          if(movedByMoveCount) {
+            const current = document.getElementById("message")?.textContent || "";
+            if(current === "Good slide.") setMsg("Nice slide.");
+          } else if(sameSpot) {
+            setMsg("Wall!");
+          }
+        }
+      }, 40);
+
+      return result;
+    };
+  }
+})();
+</script>
+
+</body>
+</html>
