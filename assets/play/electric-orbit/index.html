@@ -1513,6 +1513,28 @@
 #mapScroll{height:min(58dvh,480px);overflow-y:auto;overscroll-behavior:contain;border-radius:12px;touch-action:pan-y;scrollbar-width:thin}.map-row{height:100px;position:relative;overflow:hidden;background:linear-gradient(145deg,var(--map-bg),var(--map-grid));isolation:isolate}.map-row:before{content:"";position:absolute;inset:0;background:var(--map-wall);opacity:.28;clip-path:polygon(0 0,24% 40%,0 80%,0 100%,100% 100%,76% 65%,100% 20%,100% 0);z-index:-1}.map-row:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed var(--map-accent);opacity:.45;z-index:-1}.orbit-card .map-node{position:absolute;left:var(--node-x);top:45%;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border-radius:50%;background:var(--map-bg);border:2px solid var(--map-accent);color:var(--map-accent);box-shadow:0 0 10px var(--map-grid)}.orbit-card .map-node.current{box-shadow:0 0 18px var(--map-accent)}.map-label{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:#fff;pointer-events:none}
 </style><style>
 .map-row:before,.map-row:after{display:none}.map-landscape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}.map-mountains{fill:var(--map-wall);fill-opacity:.32;stroke:var(--map-accent);stroke-opacity:.55;stroke-width:.65;stroke-linejoin:round}.map-trees{fill:var(--map-grid);stroke:var(--map-accent);stroke-opacity:.65;stroke-width:.6;stroke-linejoin:round}.map-river{fill:none;stroke:var(--map-wall);stroke-width:5;opacity:.65}.map-river-core{fill:none;stroke:var(--map-accent);stroke-width:.7;opacity:.5}.map-route{fill:none;stroke:var(--map-accent);stroke-width:1.1;stroke-dasharray:2 2;opacity:.85}.map-node{z-index:1}.map-label{z-index:1;text-shadow:0 1px 4px #000}
+</style><style>
+#mapDetails{position:absolute;inset:0;display:grid;place-items:center;background:#050710b8;z-index:5;padding:12px}.map-detail-card{position:relative;display:grid;gap:12px;width:min(100%,340px);max-height:95%;overflow:auto;padding:24px;background:#101322;border:1px solid #22d3ee88;border-radius:16px;text-align:center;color:#e5faff}.map-detail-card h3{margin:8px 18px 0}.map-detail-card p{margin:0}.map-detail-card small{opacity:.7}#mapDetailClose{position:absolute;right:6px;top:6px;padding:3px 10px}#mapDetailSeed{overflow-wrap:anywhere;font-family:monospace}#mapDetailPlay{background:#164353}
+@media (orientation:landscape){
+html,body{height:100dvh!important;overflow:hidden!important}.app{width:100vw!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;display:grid!important;grid-template-columns:minmax(150px,1fr) minmax(0,2fr);grid-template-rows:auto auto 1fr;gap:8px!important;padding:8px!important;overflow:hidden!important}.app header{grid-column:1;grid-row:1;align-self:start}.app .level-name{grid-column:1;grid-row:2;align-self:start}.app .board-wrap{grid-column:2;grid-row:1/4;min-height:0!important;min-width:0!important;padding:4px!important;display:grid!important;place-items:center}#board{width:min(100%,calc(100dvh - 30px))!important;height:auto!important;max-height:none!important}.app>.controls,.app>.skip-button{display:none!important}.bottom-game-controls{display:grid!important;position:fixed;left:8px;right:auto;bottom:54px;width:calc(33.333vw - 14px);grid-template-columns:1fr;gap:4px}#compactMenuBtn{left:8px;right:auto;width:calc(33.333vw - 14px)}.top-stats{flex-wrap:wrap}.orbit-card{width:min(100%,650px);max-height:calc(100dvh - 24px);padding:12px;gap:8px}#orbitMenu{padding:8px}#orbitMain{grid-template-columns:1fr 1fr}#orbitMap{grid-template-columns:1fr 1fr;gap:6px}#mapScroll{grid-column:1/-1;height:calc(100dvh - 155px);min-height:90px}#orbitMap>[data-orbit-page]{grid-column:1/-1}#orbitGameplay{display:grid;grid-template-columns:1fr 1fr;gap:8px}.map-detail-card{gap:6px;padding:12px 24px}}
+
+#mapScroll{container-type:inline-size;width:100%;max-width:440px;justify-self:center;margin-inline:auto}.map-row{height:auto;aspect-ratio:5 / 2;min-height:0}
+
+/* Tile-local icon sizing: independent of viewport orientation. */
+#board .cell {container-type:inline-size; min-width:0; min-height:0;}
+#board .new-mech {display:block; font-size:0; line-height:0; min-width:0; min-height:0; border-width: max(1px, 3cqw);}
+#board .new-mech > svg {position:absolute; inset:6%; width:88%; height:88%; display:block; overflow:visible;}
+#board .new-mech > svg.mech-symbol {inset:20%;width:60%;height:60%;overflow:hidden;}
+#board .redirect-arrows {gap:5%;}
+#board .redirect-arrows span {flex:0 0 26%;width:26%;height:34%;border:0!important;background:#7dd3fc;clip-path:polygon(0 0,100% 50%,0 100%);}
+#board .redirect.left .redirect-arrows span {transform:rotate(180deg);}
+#board .redirect.up .redirect-arrows span,#board .redirect.down .redirect-arrows span {flex:0 0 26%;width:34%;height:26%;}
+#board .redirect.up .redirect-arrows span {clip-path:polygon(50% 0,100% 100%,0 100%);}
+#board .redirect.down .redirect-arrows span {clip-path:polygon(0 0,100% 0,50% 100%);}
+#board .rainbow-gate {border-width:max(1px,5cqw);border-radius:12%;}
+#board .rainbow-gate span {flex:0 0 50%;background:repeating-linear-gradient(90deg,var(--gate-color) 0 40%,transparent 40% 100%);background-size:50% 100%;}
+#board .force-mech {background:repeating-linear-gradient(0deg,transparent 0 16%,#f472b688 20% 30%);}
+#board .danger-pulse::after {border-width:max(1px,5cqw);}
 </style></head>
 <body class="orbit-paused">
 <script>window.orbitPaused=true;</script>
@@ -2572,7 +2594,10 @@
   try { mapHistory = JSON.parse(localStorage.getItem("orbitWorldMapV1") || "[]"); if (!Array.isArray(mapHistory)) mapHistory=[]; } catch { mapHistory=[]; }
   function roomSnapshot() { return {seed:currentSeed, number:levelNumber, size:currentRoomSize, name:currentLevelName, archetype:currentArchetype, theme:getThemeIndex(), grid:cloneGrid(originalGrid), player:{...startPlayer}, solution:[...solution]}; }
   function archiveRoom() {
-    if (!mapHistory.some(r=>r.seed===currentSeed)) { mapHistory.push(roomSnapshot()); try {localStorage.setItem("orbitWorldMapV1",JSON.stringify(mapHistory));} catch { } }
+    const existing=mapHistory.find(r=>r.seed===currentSeed);
+    if(existing) { if(!Number.isFinite(existing.bestMoves)||moves<existing.bestMoves) existing.bestMoves=moves; }
+    else { mapHistory.push({...roomSnapshot(),bestMoves:moves}); }
+    try {localStorage.setItem("orbitWorldMapV1",JSON.stringify(mapHistory));} catch { }
   }
   function openReplay(index) {
     if(isSliding || gameOver || !mapHistory[index]) return false;
@@ -2664,22 +2689,21 @@
   }
 
   function makeSeed() {
-    const themeCode = THEMES[getThemeIndex()].name
-      .split(" ")
-      .map(word => word[0])
-      .join("")
-      .toUpperCase();
-
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const chunks = [];
-    for (let c = 0; c < 3; c++) {
-      let chunk = "";
-      for (let i = 0; i < 4; i++) chunk += chars[Math.floor(Math.random() * chars.length)];
-      chunks.push(chunk);
-    }
-    return `${themeCode}-${chunks.join("-")}`;
+    const length = 4 + Math.floor(Math.random()*11);
+    let raw = "";
+    do { raw = Array.from({length},()=>chars[Math.floor(Math.random()*chars.length)]).join(""); } while(raw === "TEST");
+    return raw.match(/.{1,4}/g).join("-");
   }
-
+  function normalizeSeed(value) {
+    const raw = value.trim().toUpperCase();
+    if(raw === "TEST") return "test";
+    // Preserve legacy seed spelling and therefore its original RNG state.
+    if(/^[A-Z]{2}(?:-[A-Z0-9]{4}){3}$/.test(raw)) return raw;
+    if(!/^[A-Z0-9-]+$/.test(raw)) return null;
+    const compact=raw.replace(/-/g, "");
+    return compact.length>=4 && compact.length<=14 ? compact.match(/.{1,4}/g).join("-") : null;
+  }
   function hashSeed(seed) {
     let h = 2166136261;
     for (let i = 0; i < seed.length; i++) {
@@ -3727,6 +3751,9 @@
       const p=addPiece(cell,"new-mech"); const labels={J:"↶",Q:"↻",q:"↺",T:"◉",B:"▣",W:"≋",w:"",Z:"",z:"▦"};
       const c=isKey(tile)||isGate(tile)?rainbow[Number(tile[1])]:isHazard(tile)?"#ff2424":tile==="B"?"#e7aa55":tile==="W"||tile==="w"||tile==="T"?"#f472b6":tile==="Z"||tile==="z"?"#38bdf8":"#c084fc";
       p.style.color=c;p.style.borderColor=c;p.textContent=isKey(tile)?"⚿":isGate(tile)?"▥":isHazard(tile)?"◆":labels[tile];
+      // All mechanic symbols use a fixed vector coordinate system, not viewport-sized glyphs.
+      const symbol = isKey(tile) ? '<rect x="12" y="5" width="24" height="38" rx="3"/><circle cx="24" cy="19" r="6"/><path d="M24 25V35 M24 31H30"/>' : isHazard(tile) ? '<path d="M24 5 43 24 24 43 5 24Z" fill="currentColor" stroke="none"/>' : ({T:'<circle cx="24" cy="24" r="10" fill="currentColor"/>',B:'<rect x="5" y="5" width="38" height="38"/><rect x="14" y="14" width="20" height="20"/>',W:'<path d="M5 15 Q14 5 24 15 T43 15 M5 24 Q14 14 24 24 T43 24 M5 33 Q14 23 24 33 T43 33"/>',z:'<path d="M7 7H41V41H7Z M18 7V41 M30 7V41 M7 18H41 M7 30H41"/>'})[tile];
+      if(symbol) p.innerHTML=`<svg class="mech-symbol" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${symbol}</svg>`;
       if(tile==="J") {
         p.classList.add("rebound-pad");
         p.setAttribute("aria-label","Reverse direction");
@@ -3863,7 +3890,7 @@
     const hint = document.createElement("div");
     hint.id = "keyboardFocusHint";
     hint.className = "keyboard-focus-hint";
-    hint.textContent = "Click board for keyboard controls";
+    hint.textContent = "Arrow keys / WASD to move";
     board.appendChild(hint);
   }
 
@@ -4348,7 +4375,7 @@
     playSfx("enterDoor");
     setTimeout(() => playSfx("flashFade"), 140);
     gameOver = true;
-    if(!replayEntry) { archiveRoom(); lifetimeStats.levelsCompleted++; lifetimeStats.successes++; }
+    archiveRoom(); if(!replayEntry) { lifetimeStats.levelsCompleted++; lifetimeStats.successes++; }
     saveStats();
     updateStatsUI();
     messageEl.textContent = "Exit reached. Entering the next region path...";
@@ -4395,17 +4422,46 @@
 
 
   const SKIP_CONFIRM_LINES = [
-    "Are you sure you want to give up already?",
-    "This level isn't even fighting back.",
-    "You just got here.",
-    "The exit believes in you. Weird, but true.",
-    "Those coins worked hard to be collected.",
-    "The level generator is taking this personally.",
-    "You haven't even exhausted all your bad ideas yet.",
-    "Giving up so soon? Interesting strategy.",
-    "The maze would like a second opinion.",
-    "A nearby tutorial level is watching.",
-    "Current emergency status: not an emergency."
+    "Are you sure you want to let the walls win?",
+    "Ready to retire from this particular square?",
+    "Shall we pretend this level never happened?",
+    "Would you rather abandon the coins than collect them?",
+    "Is retreat really your best remaining move?",
+    "Do you want to leave the exit waiting?",
+    "Has the puzzle officially exhausted your patience?",
+    "Shall I inform the generator that you surrender?",
+    "Are you declaring victory over the skip button instead?",
+    "Do you wish to exchange this puzzle for another problem?",
+    "Ready to add this room to your unfinished business?",
+    "Would you like to disappoint a perfectly innocent maze?",
+    "Are you sure the next room deserves this treatment?",
+    "Shall we end this remarkably unproductive expedition?",
+    "Do you want to leave those coins to gather dust?",
+    "Is this your final answer, or just another wrong turn?",
+    "Ready to take the only shortcut that solves nothing?",
+    "Would you like to make the exit someone else's problem?",
+    "Are you officially out of clever ideas?",
+    "Shall we call this a strategic withdrawal?",
+    "Do you want to abandon ship before finding the harbor?",
+    "Has a collection of squares defeated your resolve?",
+    "Ready to give the reset button a well-earned vacation?",
+    "Would you prefer a fresh maze to a finished one?",
+    "Are you sure you cannot manage one more attempt?",
+    "Shall we preserve this failure for posterity?",
+    "Do you want to leave without your imaginary pocket change?",
+    "Is the skip button looking particularly attractive today?",
+    "Ready to admit the stationary walls have outmaneuvered you?",
+    "Would you like to turn this puzzle into a distant memory?",
+    "Are you sure you want to close the case without solving it?",
+    "Shall the critic record another glorious retreat?",
+    "Do you want to trade your current confusion for fresh confusion?",
+    "Has the exit become too much of a commitment?",
+    "Ready to end the sightseeing tour early?",
+    "Would you like to surrender to basic geometry?",
+    "Are you sure you want to move on without moving forward?",
+    "Shall we give the coins their independence?",
+    "Do you want to escape the puzzle without using its exit?",
+    "One more try, or shall we let the maze have the last word?"
   ];
 
   // Top-right Gallery Critic: tutorial, mechanic intros, periodic insults, skip jabs
@@ -4429,7 +4485,115 @@
     "Nice slide. Into nothing useful.",
     "The coins filed a missing-person report.",
     "At this pace the region will expire before you do.",
-    "You're not stuck. You're just rehearsing being stuck."
+    "You're not stuck. You're just rehearsing being stuck.",
+    "The wall has contributed more to this solution than you have.",
+    "Your compass is considering early retirement.",
+    "Four directions and somehow you found a fifth: failure.",
+    "The exit isn't hiding. You're just doing an excellent impression of someone who can't see it.",
+    "That coin has been waiting long enough to earn interest.",
+    "You make a straight line look like advanced mathematics.",
+    "The reset button is starting to recognize your fingerprints.",
+    "A stationary rock has a more convincing travel itinerary.",
+    "Your route looks like a shopping cart with a broken wheel.",
+    "Congratulations on discovering the same wall again.",
+    "The maze is finite. Your detours apparently aren't.",
+    "That move was sponsored by absolutely nobody.",
+    "The floor tiles are requesting a more qualified visitor.",
+    "You could get lost in a hallway with one door.",
+    "The portal offered a shortcut and you made it a sightseeing tour.",
+    "Your navigation skills belong in a museum of unfortunate inventions.",
+    "The coins are beginning to doubt the concept of rescue.",
+    "Even the pushable blocks have clearer goals.",
+    "The exit has started accepting other applicants.",
+    "You appear to be conducting a census of walls.",
+    "A broken compass would like to challenge you.",
+    "That was less of a plan and more of a weather event.",
+    "The spikes have excellent attendance. Unlike your good ideas.",
+    "Your moves are accumulating faster than your accomplishments.",
+    "I didn't know a puzzle could have traffic without cars.",
+    "The board is practically drawing you a diagram.",
+    "You've turned a shortcut into a full-length documentary.",
+    "Your strategy has all the precision of a falling bookshelf.",
+    "The key is right there. It isn't a philosophical question.",
+    "The gate is closed, not emotionally unavailable.",
+    "I see you've chosen the scenic route to nowhere.",
+    "The tutorial is considering issuing a sequel just for you.",
+    "Your next move might be useful. Statistically, it has to happen eventually.",
+    "The maze has fewer corners than your excuses.",
+    "That slide was an impressive waste of perfectly good electricity.",
+    "Even a coin toss would produce a more decisive strategy.",
+    "The walls are not collectible, despite your enthusiasm.",
+    "You have mistaken repetition for research.",
+    "The exit is developing abandonment issues.",
+    "This puzzle is solvable without a geological timescale.",
+    "Your orb has traveled far and achieved remarkably little.",
+    "The rebound tile seems to understand direction better than you.",
+    "The generator made a puzzle, not a retirement home.",
+    "You are giving the move counter a thorough workout.",
+    "The board doesn't award points for visiting every corner twice.",
+    "Your route has more filler than a bad television series.",
+    "The nearest coin is practically waving a flag.",
+    "The spikes are red for a reason, not for decoration.",
+    "You've made collecting pocket change look like a national crisis.",
+    "The exit is open to suggestions. Preferably movement toward it.",
+    "That plan collapsed before it even reached a wall.",
+    "Your orb deserves a better chauffeur.",
+    "I would offer directions, but you'd probably slide past them.",
+    "The puzzle is not going to solve itself out of pity.",
+    "Your tactical genius appears to be on lunch break.",
+    "The force field is doing its job. What's your excuse?",
+    "You have the momentum of a committee meeting.",
+    "The coins are considering forming a support group.",
+    "Your sense of direction is a fascinating work of fiction.",
+    "This is a puzzle, not a wall appreciation simulator.",
+    "The board is running out of ways to make this obvious.",
+    "That was a masterclass in arriving where you started.",
+    "You treat every obstacle like a personal invitation.",
+    "The rotation tile turned. Your fortunes did not.",
+    "The portal cannot teleport you to competence.",
+    "Your move count is becoming a historical document.",
+    "The exit could grow roots at this rate.",
+    "You are pioneering the art of inefficient sliding.",
+    "The maze has no dead ends quite as impressive as that plan.",
+    "Your orb is glowing brighter than your prospects.",
+    "I have seen more strategic depth in a puddle.",
+    "The key and gate are having a long-distance relationship thanks to you.",
+    "You seem determined to wear grooves into the floor.",
+    "The reset button deserves overtime pay.",
+    "Your solution is taking the extended edition approach.",
+    "The board has rules. Apparently you have improvisation.",
+    "You found a wall. Alert the scientific community.",
+    "The coins aren't going to walk over and introduce themselves.",
+    "Your navigation is making the arrows question their purpose.",
+    "The puzzle is small enough to fit on a screen, not a continent.",
+    "That move was a donation to the move counter.",
+    "The exit has been promoted to distant acquaintance.",
+    "Your plan has the structural integrity of wet cardboard.",
+    "You could turn a revolving door into a labyrinth.",
+    "The spikes are winning without even moving.",
+    "That shortcut just became a longcut.",
+    "The orb is fast. The decision-making is another matter.",
+    "The walls have formed a fan club for your collisions.",
+    "You are exploring every possibility except the useful ones.",
+    "The level generator would like its effort refunded.",
+    "Your strategy is a collection of unrelated accidents.",
+    "The coins have aged visibly since you arrived.",
+    "Even the alternating walls are making more progress.",
+    "You have successfully postponed success again.",
+    "The gate isn't going to open because you stare at it.",
+    "That route belongs in the lost and found.",
+    "Your orb is doing laps around the concept of victory.",
+    "The puzzle has an exit, not a loyalty program.",
+    "You are making a very persuasive argument for the reset button.",
+    "The floor has seen enough of this performance.",
+    "A paper map would be embarrassed to be associated with you.",
+    "The next coin is closer than your next good idea.",
+    "You have turned four simple controls into a complicated tragedy.",
+    "The board is not impressed by your commitment to wrong turns.",
+    "Your solution seems to be arriving by regular mail.",
+    "The exit is beginning to feel like a mythical creature.",
+    "You are one clever move away from proving me wrong. Still waiting.",
+    "The maze has been patient. I have not."
   ];
 
   const HECKLER_SKIP_LINES = [
@@ -4609,7 +4773,7 @@
 
   function scheduleNextHeckle() {
     if (hecklerPeriodicTimer) clearTimeout(hecklerPeriodicTimer);
-    const delay = 16000 + Math.floor(Math.random() * 18000);
+    const delay = 48000 + Math.floor(Math.random() * 54000);
     hecklerPeriodicTimer = setTimeout(() => {
       hecklePeriodic();
       scheduleNextHeckle();
@@ -4715,21 +4879,25 @@
 
 
   loadSeedButton.addEventListener("click", () => {
-    const seed = (seedInputEl.value || "").trim().toUpperCase();
-    if (!seed) {
+    const rawSeed = (seedInputEl.value || "").trim();
+    const seed = normalizeSeed(rawSeed);
+    if (!rawSeed) {
       messageEl.textContent = "Enter a seed first.";
       return;
     }
-    if (seed !== "TEST" && !/^[A-Z]{2}(?:-[A-Z0-9]{4}){3}$/.test(seed)) {
-      messageEl.textContent = "Invalid seed format. Try something like AR-7F4A-K2D9-P8LM.";
+    if (!seed) {
+      seedInputEl.setCustomValidity("Use 4–14 letters or digits, optionally separated by hyphens."); seedInputEl.reportValidity();
+      messageEl.textContent = "Invalid seed format. Try 7F4A-K2D9.";
       return;
     }
+    seedInputEl.setCustomValidity(""); seedInputEl.value=seed;
     if(replayEntry) returnToFrontier();
     newLevel(seed);
     document.getElementById("compactDrawer")?.classList.remove("open");
     messageEl.textContent = `Loaded seed ${seed}.`;
   });
 
+  seedInputEl.addEventListener("input",()=>seedInputEl.setCustomValidity(""));
   seedInputEl.addEventListener("keydown", e => {
     if (e.key === "Enter") loadSeedButton.click();
   });
@@ -4791,14 +4959,13 @@
   }
 
   window.addEventListener("keydown", e => {
-    if (window.orbitPaused || e.target.matches?.("input, textarea, select")) return;
-    if (e.key === "ArrowUp") slide(0, -1);
-    if (e.key === "ArrowDown") slide(0, 1);
-    if (e.key === "ArrowLeft") slide(-1, 0);
-    if (e.key === "ArrowRight") slide(1, 0);
-    if (e.key.toLowerCase() === "r") resetLevel();
-    if (e.key === "Escape") closeSkipModal();
-    if (e.key.toLowerCase() === "s") requestSkip();
+    if (window.orbitPaused || e.target.closest?.("input, textarea, select, [contenteditable=true]") || e.ctrlKey || e.metaKey || e.altKey) return;
+    const key=e.key.toLowerCase();
+    if (key === "escape") { closeSkipModal(); return; }
+    if (hecklerModalActive || skipModal.classList.contains("show")) return;
+    const directions={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};
+    if (Object.hasOwn(directions,key)) { e.preventDefault(); if(!e.repeat) slide(...directions[key]); }
+    else if(key === "r" && !e.repeat) resetLevel();
   });
 
   const savedGame = loadGameSave();
@@ -4824,65 +4991,7 @@
 
 <button id="compactMenuBtn" class="compact-menu-btn">⚙️ Menu</button>
 <div id="compactDrawer" class="compact-drawer"></div>
-<script id="keyboard-focus-script">
-(function(){
-  let keyboardControlsActive = false;
 
-  function isDesktopKeyboardMode(){
-    return window.innerWidth >= 900;
-  }
-
-  function setKeyboardControlsActive(active){
-    keyboardControlsActive = !!active && isDesktopKeyboardMode();
-    const wrap = document.getElementById("swipeArea");
-    if(wrap) wrap.classList.toggle("keyboard-active", keyboardControlsActive);
-  }
-
-  window.addEventListener("load", () => {
-    const wrap = document.getElementById("swipeArea");
-    const board = document.getElementById("board");
-    if(!wrap || !board) return;
-
-    if(!document.getElementById("keyboardFocusHint")){
-      const hint = document.createElement("div");
-      hint.id = "keyboardFocusHint";
-      hint.className = "keyboard-focus-hint";
-      hint.textContent = "Click board for keyboard controls";
-      board.appendChild(hint);
-    }
-
-    wrap.addEventListener("pointerdown", () => {
-      setKeyboardControlsActive(true);
-    });
-
-    document.addEventListener("pointerdown", (e) => {
-      if(!wrap.contains(e.target)) setKeyboardControlsActive(false);
-    }, true);
-
-    window.addEventListener("resize", () => {
-      if(!isDesktopKeyboardMode()) setKeyboardControlsActive(false);
-    });
-  });
-
-  window.addEventListener("keydown", (e) => {
-    if (window.orbitPaused || e.target.matches?.("input, textarea, select")) return;
-    const movementKeys = ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D"];
-    if(!movementKeys.includes(e.key)) return;
-
-    if(isDesktopKeyboardMode() && !keyboardControlsActive) {
-      return;
-    }
-
-    e.preventDefault();
-    e.stopImmediatePropagation();
-
-    if(e.key === "ArrowUp" || e.key === "w" || e.key === "W") slide(0, -1);
-    if(e.key === "ArrowDown" || e.key === "s" || e.key === "S") slide(0, 1);
-    if(e.key === "ArrowLeft" || e.key === "a" || e.key === "A") slide(-1, 0);
-    if(e.key === "ArrowRight" || e.key === "d" || e.key === "D") slide(1, 0);
-  }, true);
-})();
-</script>
 
 
 
@@ -4926,15 +5035,25 @@
 })();
 </script>
 
-<div id="orbitMenu" role="dialog" aria-modal="true" aria-label="Electric Orbit menu"><div class="orbit-card"><h2 id="orbitTitle">ELECTRIC ORBIT</h2><section class="orbit-page" id="orbitMain"><button id="orbitResume">Resume</button><button data-orbit-page="Map">World Map</button><button data-orbit-page="Mods">Game Modifications</button><button data-orbit-page="Settings">Settings</button></section><section class="orbit-page" id="orbitMap" hidden><p id="mapStatus"></p><button id="mapFrontier">Return to latest level</button><div id="mapScroll" tabindex="0" aria-label="Completed levels"></div><button data-orbit-page="Main">Back</button></section><section class="orbit-page" id="orbitMods" hidden><p>Gameplay options will be added later.</p><div id="orbitGameplay"></div><button data-orbit-page="Main">Back</button></section><section class="orbit-page" id="orbitSettings" hidden><div id="orbitAudio"></div><p>Video options coming later.</p><button data-orbit-page="Main">Back</button></section></div></div>
+<div id="orbitMenu" role="dialog" aria-modal="true" aria-label="Electric Orbit menu"><div class="orbit-card"><h2 id="orbitTitle">ELECTRIC ORBIT</h2><section class="orbit-page" id="orbitMain"><button id="orbitResume">Resume</button><button data-orbit-page="Map">World Map</button><button data-orbit-page="Mods">Game Modifications</button><button data-orbit-page="Settings">Settings</button></section><section class="orbit-page" id="orbitMap" hidden><p id="mapStatus"></p><button id="mapFrontier">Return to latest level</button><div id="mapScroll" tabindex="0" aria-label="Completed levels"></div><button data-orbit-page="Main">Back</button></section><section class="orbit-page" id="orbitMods" hidden><p>Gameplay options will be added later.</p><div id="orbitGameplay"></div><button data-orbit-page="Main">Back</button></section><section class="orbit-page" id="orbitSettings" hidden><div id="orbitAudio"></div><p>Video options coming later.</p><button data-orbit-page="Main">Back</button></section></div><div id="mapDetails" hidden><div class="map-detail-card" role="dialog" aria-label="Level details"><button id="mapDetailClose" aria-label="Close">×</button><h3 id="mapDetailName"></h3><p id="mapDetailBest"></p><button id="mapDetailSeed"></button><small id="mapCopyStatus">Tap seed to copy</small><button id="mapDetailPlay">Play</button></div></div></div>
 <script>
 (()=>{const menu=document.getElementById('orbitMenu'), splash=document.getElementById('orbitSplash'), app=document.querySelector('.app');let launching=true;
-function page(name){for(const n of ['Main','Mods','Settings','Map'])document.getElementById('orbit'+n).hidden=n!==name;document.getElementById('orbitTitle').textContent={Main:'ELECTRIC ORBIT',Mods:'GAME MODIFICATIONS',Settings:'SETTINGS',Map:'WORLD MAP'}[name];if(name==='Map') drawWorldMap();}
+const details=document.getElementById('mapDetails');
+function showDetails(r,slot,current){
+ document.getElementById('mapDetailName').textContent=r.name;
+ document.getElementById('mapDetailBest').textContent='Best moves: '+(Number.isFinite(r.bestMoves)?r.bestMoves:'Not recorded');
+ const seedBtn=document.getElementById('mapDetailSeed'),status=document.getElementById('mapCopyStatus');seedBtn.textContent=r.seed;status.textContent='Tap seed to copy';
+ seedBtn.onclick=async()=>{try{await navigator.clipboard.writeText(r.seed);}catch{const t=document.createElement('textarea');t.value=r.seed;details.append(t);t.select();const ok=document.execCommand('copy');t.remove();if(!ok){status.textContent='Copy unavailable';return;}}status.textContent='Copied!';};
+ document.getElementById('mapDetailPlay').onclick=()=>{if(slot===current){returnToFrontier();details.hidden=true;resume();}else if(openReplay(slot-1)){details.hidden=true;resume();}};
+ details.hidden=false;document.getElementById('mapDetailClose').focus();
+}
+document.getElementById('mapDetailClose').onclick=()=>details.hidden=true;
+function page(name){details.hidden=true;for(const n of ['Main','Mods','Settings','Map'])document.getElementById('orbit'+n).hidden=n!==name;document.getElementById('orbitTitle').textContent={Main:'ELECTRIC ORBIT',Mods:'GAME MODIFICATIONS',Settings:'SETTINGS',Map:'WORLD MAP'}[name];if(name==='Map') drawWorldMap();}
 function drawWorldMap(){
  const scroll=document.getElementById('mapScroll'); scroll.replaceChildren();
  document.getElementById('mapStatus').textContent=mapHistory.length+' unique completed levels'+(replayEntry?' · Replaying '+replayEntry.name:'');
  const latest=frontierEntry||roomSnapshot(), current=mapHistory.length+1;
- const ahead=Math.max(1,Math.ceil(scroll.clientHeight/100)-1);
+ const ahead=Math.max(1,Math.ceil(scroll.clientHeight/Math.max(1,scroll.clientWidth*.4)));
  const x=n=>[50,68,50,32][((n-1)%4+4)%4];
  const edge=n=>(x(n)+x(n+1))/2;
  for(let slot=current+ahead;slot>=1;slot--){
@@ -4942,7 +5061,7 @@ function drawWorldMap(){
   const theme=THEMES[r.theme]||THEMES[0], row=document.createElement('div');row.className='map-row';
   for(const [k,v] of Object.entries({bg:theme.colors.bg,grid:theme.colors.grid,wall:theme.colors.wall,accent:theme.colors.coin}))row.style.setProperty('--map-'+k,v);
   row.style.setProperty('--node-x',x(slot)+'%');
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('map-landscape');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 40');svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.setAttribute('aria-hidden','true');svg.classList.add('map-landscape');
   // Stable geography: neighboring rows share biome regions and river endpoints.
   const hash=(n,k=0)=>{let v=Math.imul(n+17,0x45d9f3b)^Math.imul(k+31,0x27d4eb2d);v=Math.imul(v^(v>>>16),0x45d9f3b);return ((v^(v>>>16))>>>0)/4294967296;};
   const region=Math.floor((slot-1)/6), biome=['meadow','forest','highlands','wetlands','crystal','scrub'][Math.floor(hash(region,91)*6)];
@@ -4958,28 +5077,52 @@ function drawWorldMap(){
    else river=`M${top} 0 C${top} 36 ${bottom} 64 ${bottom} 100`;
   }
   let decor='';
-  const tree=(tx,ty,h)=>`<path d="M${tx} ${ty-h} l${-h*.36} ${h*.7} h${h*.27} v${h*.3} h${h*.18} v${-h*.3} h${h*.27} Z"/>`;
-  const count=biome==='forest'?5+Math.floor(hash(slot,5)*8):biome==='meadow'?(hash(slot,6)<.45?1:0):biome==='wetlands'?Math.floor(hash(slot,6)*4):biome==='scrub'?Math.floor(hash(slot,6)*3):0;
-  let trees='';
-  for(let i=0;i<count;i++){const flank=biome==='forest'?(hash(slot,7)<.8?side:1-side):Math.floor(hash(slot,i+30)*2);const tx=(flank?77:5)+hash(slot,i+50)*17,ty=12+hash(slot,i+70)*79;trees+=tree(tx,ty,6+hash(slot,i+100)*10);}
-  decor+=`<g class="map-trees">${trees}</g>`;
-  if(biome==='highlands'&&hash(slot,8)<.83){let peaks='';for(let i=0;i<2+Math.floor(hash(slot,9)*3);i++){const mx=(side?72:3)+hash(slot,i+120)*10,my=30+hash(slot,i+130)*55,h=12+hash(slot,i+140)*20;peaks+=`<path d="M${mx} ${my} l${h*.35} ${-h} ${h*.4} ${h} Z M${mx+h*.22} ${my-h*.63} l${h*.13} ${h*.12} ${h*.13} ${-h*.12}"/>`;}decor+=`<g class="map-mountains">${peaks}</g>`;}
-  if(biome==='crystal'||biome==='wetlands'||biome==='scrub'){let marks='';for(let i=0;i<3+Math.floor(hash(slot,19)*5);i++){const mx=(hash(slot,i+150)<.5?5:77)+hash(slot,i+160)*17,my=8+hash(slot,i+170)*84;marks+=biome==='crystal'?`<path d="M${mx} ${my} l-3 -6 3 -8 3 8 Z"/>`:biome==='wetlands'?`<path d="M${mx-4} ${my} q4 -3 8 0 M${mx-2} ${my+3} h5"/>`:`<path d="M${mx-3} ${my} l3 -4 3 4 M${mx} ${my} v-6"/>`;}decor+=`<g class="map-trees">${marks}</g>`;}
+  // Draw every object in native 100 x 40 coordinates, with uniform local scaling.
+  const shapes={
+   pine:'<path d="M0 -9 L-3 -4 H-1.8 L-4 0 H-1 V2 H1 V0 H4 L1.8 -4 H3 Z"/>',
+   oak:'<path d="M-1 2 V-2 Q-7 -2 -5 -6 Q-5 -9 -1 -9 Q2 -12 5 -8 Q8 -5 4 -2 H1 V2 Z"/>',
+   grass:'<path d="M0 0 Q-1 -3 -3 -4 M0 0 V-5 M0 0 Q2 -3 3 -3" fill="none"/>',
+   flower:'<path d="M0 2 V-2 M0 -2 l-2 -2 2 -2 2 2 Z M0 0 l2 -1"/>',
+   rock:'<path d="M-4 0 L-3 -3 0 -5 4 -2 5 0 Z M-3 -3 L1 -2 0 -5"/>',
+   mountain:'<path d="M-10 0 L-2 -11 2 -7 5 -9 12 0 Z M-5 -7 L-2 -5 0 -8 M2 -7 L5 -4 7 -6"/>',
+   ridge:'<path d="M-9 0 L-5 -5 -1 -3 4 -7 9 0 Z M-5 -5 L-3 -1 M4 -7 L5 -2"/>',
+   reed:'<path d="M-3 0 V-6 M0 0 V-9 M3 0 V-5 M-4 -6 h2 M-1 -9 h2 M2 -5 h2" fill="none"/>',
+   pool:'<path d="M-7 0 Q-9 -3 -3 -4 Q2 -7 7 -3 Q10 0 4 2 Q-3 4 -7 0 Z M-4 -1 Q0 -3 4 -1"/>',
+   lily:'<path d="M0 0 L3 -2 A4 2.5 0 1 1 0 -3 Z"/>',
+   crystal:'<path d="M-2 0 L-3 -6 0 -10 3 -6 2 0 Z M0 -10 V0 M-3 -6 L0 -4 3 -6"/>',
+   cluster:'<path d="M-5 0 L-7 -4 -5 -7 -2 -4 -1 0 M-2 0 L-2 -8 1 -12 4 -8 3 0 Z M4 0 L5 -5 8 -7 9 -3 7 0 M1 -12 V0"/>',
+   cactus:'<path d="M-1 1 V-8 Q0 -10 1 -8 V-4 H3 V-7 H5 V-3 Q5 -2 1 -2 V1 Z M-1 -3 H-4 V-7 H-6 V-2 Q-5 0 -1 0"/>',
+   shrub:'<path d="M-5 0 Q-7 -3 -3 -4 Q-1 -7 1 -4 Q5 -6 6 -2 L4 0 Z"/>',
+   dune:'<path d="M-8 0 Q-2 -6 2 -3 T9 0 M-4 1 Q1 -2 5 1" fill="none"/>',
+   stump:'<path d="M-2 0 L-1 -4 H2 L3 0 Z M-1 -4 Q0 -6 2 -4"/>'
+  };
+  const palettes={meadow:['grass','flower','grass','oak','rock'],forest:['pine','pine','oak','pine','stump','shrub'],highlands:['mountain','ridge','mountain','rock','rock'],wetlands:['pool','reed','reed','lily','grass'],crystal:['cluster','crystal','crystal','rock'],scrub:['cactus','shrub','dune','rock','grass']};
+  const items=palettes[biome], counts={meadow:5,forest:10,highlands:4,wetlands:6,crystal:6,scrub:5};
+  const count=Math.max(0,counts[biome]+Math.floor(hash(slot,5)*4)-2);
+  for(let i=0;i<count;i++){
+   const kind=items[Math.floor(hash(slot,200+i)*items.length)];
+   const flank=biome==='forest'||biome==='highlands'?(hash(slot,220+i)<.8?side:1-side):Math.floor(hash(slot,220+i)*2);
+   const px=(flank?79:9)+hash(slot,240+i)*12,py=10+hash(slot,260+i)*25;
+   const scale=.48+hash(slot,280+i)*.42;
+   decor+=`<g class="${kind==='mountain'||kind==='ridge'?'map-mountains':'map-trees'}" transform="translate(${px} ${py}) scale(${scale})">${shapes[kind]}</g>`;
+  }
   row.style.background='var(--map-bg)';
-  svg.innerHTML=`${decor}${river?`<path class="map-river" d="${river}"/><path class="map-river-core" d="${river}"/>`:''}<path class="map-route" d="M${edge(slot)} 0 Q${x(slot)} 22 ${x(slot)} 45 T${edge(slot-1)} 100"/>`;
+  svg.innerHTML=`<g transform="scale(1 .4)">${river?`<path class="map-river" d="${river}"/><path class="map-river-core" d="${river}"/>`:''}<path class="map-route" d="M${edge(slot)} 0 Q${x(slot)} 22 ${x(slot)} 45 T${edge(slot-1)} 100"/></g>${decor}`;
 
   row.append(svg);
-  if(!future){const b=document.createElement('button');b.className='map-node'+(slot===current?' current':'');b.textContent=slot;b.setAttribute('aria-label',(slot===current?'Current level ':'Replay level ')+slot+' '+r.name);b.onclick=()=>{if(slot===current){returnToFrontier();resume();}else if(openReplay(slot-1))resume();};const label=document.createElement('span');label.className='map-label';label.textContent=slot===current?'Current · '+r.name:'✓ '+r.name;row.append(b,label);}
+  if(!future){const b=document.createElement('button');b.className='map-node'+(slot===current?' current':'');b.textContent=slot;b.setAttribute('aria-label',(slot===current?'Current level ':'Replay level ')+slot+' '+r.name);b.onclick=()=>showDetails(r,slot,current);const label=document.createElement('span');label.className='map-label';label.textContent=slot===current?'Current · '+r.name:'✓ '+r.name;row.append(b,label);}
   scroll.append(row);
  }
  scroll.scrollTop=0;
 }
+let mapResizeTimer;
+window.addEventListener('resize',()=>{clearTimeout(mapResizeTimer);mapResizeTimer=setTimeout(()=>{if(document.getElementById('orbitMap').hidden||menu.hidden)return;const sc=document.getElementById('mapScroll'),oldRow=sc.querySelector('.map-row'),oldHeight=oldRow?.getBoundingClientRect().height||1;const fromBottom=(sc.scrollHeight-sc.scrollTop-sc.clientHeight)/oldHeight;drawWorldMap();const h=sc.querySelector('.map-row')?.getBoundingClientRect().height||1;sc.scrollTop=Math.max(0,sc.scrollHeight-sc.clientHeight-fromBottom*h);},100);});
 document.getElementById('mapFrontier').onclick=()=>{returnToFrontier();resume();};
 function pause(){if(isSliding&&!hecklerModalActive)return;window.orbitPaused=true;document.body.classList.add('orbit-paused');app.inert=true;page('Main');menu.hidden=false;}
 function resume(){if(launching)return;window.orbitPaused=false;document.body.classList.remove('orbit-paused');app.inert=false;menu.hidden=true;}
 for(const id of ['statsPanel','helpPanel'])document.getElementById('orbitGameplay').append(document.getElementById(id));document.getElementById('orbitGameplay').append(document.querySelector('.seed-panel'));document.getElementById('orbitAudio').append(document.getElementById('audioPanel'));
 app.inert=true;document.getElementById('compactMenuBtn').onclick=pause;document.getElementById('orbitResume').onclick=resume;menu.querySelectorAll('[data-orbit-page]').forEach(b=>b.onclick=()=>page(b.dataset.orbitPage));
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!launching&&!document.getElementById('skipModal').classList.contains('show')&&!hecklerModalActive){e.preventDefault();e.stopImmediatePropagation();if(window.orbitPaused){if(document.getElementById('orbitMain').hidden)page('Main');else resume();}else pause();}else if(window.orbitPaused&&!e.target.closest('#orbitMenu')){e.stopImmediatePropagation();}},true);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!launching&&!document.getElementById('skipModal').classList.contains('show')&&!hecklerModalActive){e.preventDefault();e.stopImmediatePropagation();if(window.orbitPaused){if(!details.hidden){details.hidden=true;return;}if(document.getElementById('orbitMain').hidden)page('Main');else resume();}else pause();}else if(window.orbitPaused&&!e.target.closest('#orbitMenu')){e.stopImmediatePropagation();}},true);
 window.addEventListener('load',()=>{setTimeout(()=>{splash.classList.add('fade');setTimeout(()=>{splash.remove();launching=false;},650);},1800);});
 })();</script></body>
 </html>
